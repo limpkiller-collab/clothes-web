@@ -92,6 +92,12 @@ var ClothesApi = (function () {
     getPhoto: function (id, ver) {
       return cTok ? reqWorker('/api/clothes/photo?id=' + encodeURIComponent(id) + (ver ? '&v=' + ver : '')).then(function (r) { return r.data; }) : callGas('clothesPhoto', { id: id });
     },
+    savePhoto: function (id, data) {
+      return cTok ? reqWorker('/api/clothes/photo', { method: 'POST', body: { id: id, data: data } }).then(function (r) { return r.data; }) : callGas('saveClothesPhoto', { id: id, data: data });
+    },
+    deletePhoto: function (id) {
+      return cTok ? reqWorker('/api/clothes/photo', { method: 'POST', body: { id: id, op: 'delete' } }).then(function (r) { return r.data; }) : callGas('deleteClothesPhoto', { id: id });
+    },
     saveItem: function (itemJson) {
       return cTok ? reqWorker('/api/clothes/save', { method: 'POST', body: { itemJson: itemJson } }).then(function (r) { return r.data; }) : callGas('saveClothes', { itemJson: itemJson });
     },
