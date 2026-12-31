@@ -173,7 +173,7 @@ function norm(v){const m={},parts={},cat=CAT[v.cat]?v.cat:'bottom',ts=Number(v.t
 const OK={},SEQ={};let line=Promise.resolve(),busy=0;
 const why=e=>e.message==='AUTH_REQUIRED'?'로그인이 끝났어요. 대시홈에서 다시 열어 주세요.':e.message==='VALIDATION_ERROR'?'저장할 수 없는 값이나 사진이에요.':'연결이 원활하지 않아요. 잠시 뒤 다시 해 주세요.';
 function send(f){busy++;const p=line.then(f).finally(()=>busy--);line=p.catch(()=>{});return p}
-const PHOTOCACHE={},THUMBS={},LEGACY_NO_THUMB=new Set(['top_1','bottom_1','bottom_2','bottom_3','bottom_4','bottom_5']);
+const PHOTOCACHE={},THUMBS={},LEGACY_NO_THUMB=new Set(['top_1','top_2','bottom_1','bottom_2','bottom_3','bottom_4','bottom_5']);
 async function fillMissingThumbs(){if(!(ClothesApi.usingWorker&&ClothesApi.usingWorker()))return;const miss=S.items.filter(i=>i.image==='@img'&&!THUMBS[i.id]&&!LEGACY_NO_THUMB.has(i.id));if(!miss.length)return;let ch=false;for(const it of miss){try{const d=await ClothesApi.getPhoto(it.id);if(typeof d==='string'&&d){THUMBS[it.id]=d;PHOTOCACHE[it.id]=d;ch=true}}catch{}}if(ch&&!$('#form').open&&!$('#detail').open)draw()}
 function put(i){i.upd=Date.now();const out=(i.image&&PHOTOCACHE[i.id]&&i.image===PHOTOCACHE[i.id])?{...i,image:'@img'}:i;const j=JSON.stringify(out);return send(()=>ClothesApi.saveItem(j)).then(()=>{OK[i.id]=j;if(out.image&&out.image.indexOf('data:')===0)PHOTOCACHE[i.id]=out.image})}
 function quick(i,msg){const id=i.id,n=SEQ[id]=(SEQ[id]||0)+1;
