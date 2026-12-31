@@ -174,7 +174,7 @@ const OK={},SEQ={};let line=Promise.resolve(),busy=0;
 const why=e=>e.message==='AUTH_REQUIRED'?'로그인이 끝났어요. 대시홈에서 다시 열어 주세요.':e.message==='VALIDATION_ERROR'?'저장할 수 없는 값이나 사진이에요.':'연결이 원활하지 않아요. 잠시 뒤 다시 해 주세요.';
 function send(f){busy++;const p=line.then(f).finally(()=>busy--);line=p.catch(()=>{});return p}
 /* 사이즈표는 <옷 id>__chart 로 따로 둔다. 예전 5벌(top_1, top_2, bottom_1, bottom_2, bottom_4)은 옷 사진 자리에 사이즈표가 들어 있다 */
-const CHARTS={},THUMBS={},LEGACY_NO_THUMB=new Set(['top_1','top_2','bottom_1','bottom_2','bottom_4']);
+const CHARTS={},THUMBS={},LEGACY_NO_THUMB=new Set(['top_1','top_2','bottom_2']);
 const chartLoaded=i=>{const c=CHARTS[i.id];return !!c&&c.v===i.chart};
 const hasChart=i=>!!i.chart||(LEGACY_NO_THUMB.has(i.id)&&!!i.image),chartSrc=i=>chartLoaded(i)?CHARTS[i.id].d:'';
 const slotHTML=(i,fail)=>{const im=chartSrc(i),ld=chartLoaded(i);return im?`<button class="chart" data-act="zoom" aria-label="사이즈표 전체화면으로 보기"><img src="${esc(im)}" alt="${esc(i.name)} 사이즈표"></button>`:fail?'<p class="nochart">사진을 불러오지 못했어요.</p>':!ld&&(hasChart(i)||i.image==='@img')?'<p class="nochart">사이즈표 불러오는 중…</p>':`<p class="nochart">등록된 쇼핑몰 사이즈표 이미지가 없어요.${web(i)?` <a href="${esc(i.link)}" target="_blank" rel="noopener" style="text-decoration:underline;color:var(--ink)">상품 페이지에서 보기</a>`:''}</p>`};
