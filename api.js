@@ -15,14 +15,15 @@ var ClothesApi = (function () {
     }).finally(function () { clearTimeout(timer); });
   }
 
-  function login() {
+  function login(withItems) {
     if (!APP_CONFIG.API_BASE_URL) return Promise.reject(new Error('API_NOT_CONFIGURED'));
     var tok = String(location.hash || '').replace(/^#/, '');
     if (!tok) return Promise.reject(new Error('AUTH_REQUIRED'));
     history.replaceState(null, '', location.pathname + location.search);
-    return post({ fn: 'ssoStart', args: [tok] }).then(function (r) {
+    return post({ fn: 'ssoStart', args: [tok], withItems: !!withItems }).then(function (r) {
       if (!r || !r.ok || !r.sid) throw new Error('AUTH_REQUIRED');
       sid = r.sid;
+      return r;
     });
   }
 
@@ -37,7 +38,8 @@ var ClothesApi = (function () {
 
   return {
     login: login,
-    getItems: function () { return call('clothesGet'); },
+    getItems: function () { return call('clothesGetMeta'); },
+    getPhoto: function (id) { return call('clothesPhoto', { id: id }); },
     saveItem: function (itemJson) { return call('saveClothes', { itemJson: itemJson }); },
     deleteItem: function (id) { return call('deleteClothes', { id: id }); }
   };

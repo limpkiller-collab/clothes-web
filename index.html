@@ -140,7 +140,7 @@ function tile(i,b){return `<article class="tile"><button class="pic" data-act="o
 function table(L,b){const ps=P[S.cat];return `<div class="tb" role="table" style="--n:${ps.length}"><div class="tr th" role="row"><span role="columnheader">내 기준 <small>cm</small></span>${ps.map(p=>`<div role="columnheader"><small>${p[1]}</small><b>${b[p[0]]?f1(b[p[0]].mean):'–'}</b></div>`).join('')}<i></i></div>
 ${L.map(i=>`<div class="tr" role="row"><div class="who" role="cell"><button class="nm" data-act="open" data-id="${esc(i.id)}" data-fk="o${esc(i.id)}"><b>${title(i)}</b><span>${meta(i)}</span></button>${linkA(i)}</div>${nums(i,b).map(n=>`<div role="cell"><b>${n.v?f1(n.v):'–'}</b>${n.o?`<em class="${n.o}">${FIT[n.o]}</em>`:''}</div>`).join('')}<div class="fs" role="cell">${fitSel(i)}</div></div>`).join('')}</div>`}
 function view(){const c=S.cat,b=base(c),L=of(c),e=elaNote(),T=S.view==='table';
-$('#app').innerHTML=`<header><h1>옷장</h1><nav aria-label="종류">${['top','outer','bottom'].map(k=>`<button data-act="cat" data-v="${k}" data-fk="c${k}" aria-pressed="${c===k}"><i>${String(of(k).length).padStart(2,'0')}</i>${CAT[k]}<span class="vh"> ${of(k).length}벌</span></button>`).join('')}</nav>
+$('#app').innerHTML=`<header><h1>옷장</h1><nav aria-label="종류">${['outer','top','bottom'].map(k=>`<button data-act="cat" data-v="${k}" data-fk="c${k}" aria-pressed="${c===k}"><i>${String(of(k).length).padStart(2,'0')}</i>${CAT[k]}<span class="vh"> ${of(k).length}벌</span></button>`).join('')}</nav>
 <div class="tools"><button data-act="mode" data-v="draw" data-fk="md" aria-pressed="${!T}">도면</button><button data-act="mode" data-v="table" data-fk="mt" aria-pressed="${T}">표</button><button class="add" data-act="add" data-fk="add">옷 추가 ${I(IC.plus,16)}</button></div></header>
 <main class="${c}${T?' t':''}">${L.length?`<section class="big" aria-label="겹쳐 보기"><div class="stage" id="stage">${stageInner()}</div><p class="capt" id="cap" aria-live="polite">${stageCap()}</p>
 <div class="who-s" role="group" aria-label="겹쳐 볼 옷"><button class="all" data-act="all" data-fk="all"></button>${L.map(i=>`<button data-act="pick" data-pick="${esc(i.id)}" data-fk="h${esc(i.id)}" aria-pressed="${i.id in S.sel}"><i></i>${esc(i.name||i.brand)}</button>`).join('')}</div><div id="cmp">${cmpHTML()}</div></section>`:''}
@@ -162,7 +162,7 @@ const IC={plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/
 top:'<path d="M8 4l-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>',bottom:'<path d="M7 3h10l2 18h-5l-2-11-2 11H5z"/>',rule:'<path d="M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v3"/>'};
 /* 화면 상태만 이 탭에 기억한다. 옷 데이터는 기억하지 않는다 */
 const ui=(k,v)=>{try{return v===undefined?sessionStorage.getItem('size.ui.'+k):sessionStorage.setItem('size.ui.'+k,v)}catch{return null}};
-const S={cat:CAT[ui('cat')]?ui('cat'):'bottom',open:ui('chkOpen')?ui('chkOpen')==='1':innerWidth>=1100,view:ui('view')==='table'?'table':'draw',sel:{},tol:false,cand:{top:{},outer:{},bottom:{}},id:null,edit:null,img:'',items:[]};
+const S={cat:CAT[ui('cat')]?ui('cat'):'outer',open:ui('chkOpen')?ui('chkOpen')==='1':innerWidth>=1100,view:ui('view')==='table'?'table':'draw',sel:{},tol:false,cand:{top:{},outer:{},bottom:{}},id:null,edit:null,img:'',items:[]};
 /* 저장 형식 size.v1. 모르는 항목은 지우지 않고 그대로 되돌려 저장한다 */
 function norm(v){const m={},parts={},cat=CAT[v.cat]?v.cat:'bottom',ts=Number(v.ts)||Date.now();
  for(const k in v.m||{}){const n=parseFloat(v.m[k]);if(n>0)m[k]=n}
@@ -173,7 +173,8 @@ function norm(v){const m={},parts={},cat=CAT[v.cat]?v.cat:'bottom',ts=Number(v.t
 const OK={},SEQ={};let line=Promise.resolve(),busy=0;
 const why=e=>e.message==='AUTH_REQUIRED'?'로그인이 끝났어요. 대시홈에서 다시 열어 주세요.':e.message==='VALIDATION_ERROR'?'저장할 수 없는 값이나 사진이에요.':'연결이 원활하지 않아요. 잠시 뒤 다시 해 주세요.';
 function send(f){busy++;const p=line.then(f).finally(()=>busy--);line=p.catch(()=>{});return p}
-function put(i){i.upd=Date.now();const j=JSON.stringify(i);return send(()=>ClothesApi.saveItem(j)).then(()=>{OK[i.id]=j})}
+const PHOTOCACHE={};
+function put(i){i.upd=Date.now();const out=(i.image&&PHOTOCACHE[i.id]&&i.image===PHOTOCACHE[i.id])?{...i,image:'@img'}:i;const j=JSON.stringify(out);return send(()=>ClothesApi.saveItem(j)).then(()=>{OK[i.id]=j;if(out.image&&out.image.indexOf('data:')===0)PHOTOCACHE[i.id]=out.image})}
 function quick(i,msg){const id=i.id,n=SEQ[id]=(SEQ[id]||0)+1;
  return put(i).then(()=>{if(SEQ[id]===n)toast(msg);return true},e=>{if(SEQ[id]===n&&get(id)){Object.assign(get(id),{parts:{}},JSON.parse(OK[id]));draw();if($('#detail').open&&S.id===id)redetail()}toast('저장하지 못했어요. '+why(e));return false})}
 addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
@@ -207,15 +208,16 @@ function draw(){const k=document.activeElement?.dataset?.fk;view();if(k)$(`#app 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;try{t.hidePopover();}catch{}t.showPopover();clearTimeout(tt);tt=setTimeout(()=>t.hidePopover(),2000)}
 const close=d=>d.close();
 function openD(d){if(!d.open)d.showModal();$('.body',d)?.scrollTo(0,0)}
-function detail(){const i=get(S.id),b=base(i.cat);$('#detail').innerHTML=`<div class="grab"><i></i><div><h2>${title(i)}</h2><p>${CAT[i.cat]} · ${meta(i)}</p></div><button class="ico" data-act="close" aria-label="닫기">${I(IC.x)}</button></div><div class="body"><div class="dfig">${tileSvg(i)}</div><p class="key"><i></i>내 기준 윤곽</p>
-${src(i)?`<button class="chart" data-act="zoom" aria-label="사이즈표 전체화면으로 보기"><img src="${esc(src(i))}" alt="${esc(i.name)} 사이즈표"></button>`:'<p class="nochart">첨부한 사이즈표가 없어요.</p>'}
+function loadPhoto(id){if(PHOTOCACHE[id])return;ClothesApi.getPhoto(id).then(d=>{if(typeof d==='string'&&d){PHOTOCACHE[id]=d;const it=get(id);if(it&&it.image==='@img')it.image=d;if($('#detail').open&&S.id===id){const p=$('#photoSlot');if(p)p.innerHTML=`<button class="chart" data-act="zoom" aria-label="사이즈표 전체화면으로 보기"><img src="${esc(d)}" alt="${esc(it?it.name:'')} 사이즈표"></button>`}}else if($('#detail').open&&S.id===id){const p=$('#photoSlot');if(p)p.innerHTML='<p class="nochart">첨부한 사이즈표가 없어요.</p>'}},()=>{if($('#detail').open&&S.id===id){const p=$('#photoSlot');if(p)p.innerHTML='<p class="nochart">사진을 불러오지 못했어요.</p>'}})}
+function detail(){const i=get(S.id),b=base(i.cat);if(i.image==='@img'&&PHOTOCACHE[i.id])i.image=PHOTOCACHE[i.id];const im=src(i),pend=i.image==='@img'&&!im;$('#detail').innerHTML=`<div class="grab"><i></i><div><h2>${title(i)}</h2><p>${CAT[i.cat]} · ${meta(i)}</p></div><button class="ico" data-act="close" aria-label="닫기">${I(IC.x)}</button></div><div class="body"><div class="dfig">${tileSvg(i)}</div><p class="key"><i></i>내 기준 윤곽</p>
+<div id="photoSlot">${im?`<button class="chart" data-act="zoom" aria-label="사이즈표 전체화면으로 보기"><img src="${esc(im)}" alt="${esc(i.name)} 사이즈표"></button>`:pend?'<p class="nochart">사이즈표 불러오는 중…</p>':'<p class="nochart">첨부한 사이즈표가 없어요.</p>'}</div>
 <div class="fld"><span>전체 핏</span>${seg('dfit',FIT,i.fit)}</div>
 <div class="parts">${P[i.cat].map(p=>{const v=i.m[p[0]],x=b[p[0]],o=i.parts[p[0]]||'';return `<div><span>${p[1]}</span><b>${v?f1(v)+'<small>cm</small>':'–'}</b><span class="df">${v&&x?'기준 '+sg(v-x.mean):''}</span><span class="sel ${o}"><select data-part="${p[0]}" data-fk="p${p[0]}" aria-label="${p[1]} 핏">${Object.entries({'':'미지정',roomy:'여유',good:'딱',tight:'타이트'}).map(([k,t])=>`<option value="${k}" ${o===k?'selected':''}>${t}</option>`).join('')}</select>${I(IC.down,14)}</span></div>`}).join('')}</div>
 <p class="note">부위 핏을 따로 정하면 전체 핏보다 먼저 기준 계산에 쓰여요.</p>
 <label class="fld"><span>메모</span><textarea id="memo" rows="2" placeholder="둘레, 수선 기록 등">${esc(i.memo)}</textarea></label>
 <div class="acts"><button class="btn sub" data-act="memo">메모 저장</button></div>
 <div class="acts end"><button class="btn" data-act="edit">수정</button>${web(i)?`<a class="btn sub" href="${esc(i.link)}" target="_blank" rel="noopener">상품 보기</a>`:''}<button class="txt del" data-act="ask">삭제</button></div>
-<div class="ask" id="ask" hidden><p>이 옷을 지울까요? 되돌릴 수 없어요.</p><button class="btn sub" data-act="noask">취소</button><button class="btn red" data-act="del">지우기</button></div></div>`}
+<div class="ask" id="ask" hidden><p>이 옷을 지울까요? 되돌릴 수 없어요.</p><button class="btn sub" data-act="noask">취소</button><button class="btn red" data-act="del">지우기</button></div></div>`;if(pend)loadPhoto(i.id)}
 function redetail(k){const y=$('#detail .body').scrollTop,m=$('#memo').value;detail();$('#memo').value=m;$('#detail .body').scrollTop=y;$(`#detail [data-fk="${k}"]`)?.focus();draw()}
 const measF=(cat,m)=>{const b=base(cat);return P[cat].map(p=>`<label><span>${p[1]}</span><input type="number" inputmode="decimal" step="0.1" min="0" name="m_${p[0]}" placeholder="${b[p[0]]?f1(b[p[0]].mean):'–'}" value="${m[p[0]]??''}"></label>`).join('')};
 function form(i,m={}){S.edit=i?.id||null;S.nid=null;S.img=i?.image||'';const v=i||{},c=i?.cat||S.cat,t=(n,l,ph,ty='text')=>`<label class="fld"><span>${l}</span><input name="${n}" type="${ty}" placeholder="${ph}" value="${esc(v[n])}"></label>`;
@@ -223,7 +225,7 @@ $('#form').innerHTML=`<div class="grab"><i></i><div><h2>${i?'옷 정보 수정':
 <div class="fld"><span>종류</span>${seg('cat',CAT,c)}</div><div class="two">${t('brand','브랜드','노스빌')}${t('name','상품명','헤비 맨투맨')}${t('type','품목','슬랙스')}${t('size','구매 사이즈','L')}</div>
 <div class="fld"><span>부위별 실측 (cm)</span><div class="meas" style="--n:${P[c].length}">${measF(c,i?.m||m)}</div></div><div class="fld"><span>핏</span>${seg('fit',FIT,i?.fit||'good')}</div>
 <label class="fld"><span>메모</span><textarea name="memo" rows="2" placeholder="둘레, 수선 기록 등">${esc(v.memo)}</textarea></label>${t('link','상품 링크','https://','url')}
-<label class="up"><img id="prev" alt="" ${i&&src(i)?`src="${esc(src(i))}"`:'hidden'}><span id="upt">${i&&src(i)?'사이즈표 바꾸기':'사이즈표 사진 첨부'}</span><input type="file" accept="image/*" id="file"></label>
+<label class="up"><img id="prev" alt="" ${i&&src(i)?`src="${esc(src(i))}"`:'hidden'}><span id="upt">${i&&(src(i)||i.image==='@img')?'사이즈표 바꾸기':'사이즈표 사진 첨부'}</span><input type="file" accept="image/*" id="file"></label>
 <p class="err" id="err" role="alert"></p><div class="acts end stick"><button type="button" class="btn sub" data-act="close">취소</button><button class="btn" id="save">저장</button></div></form>`;openD($('#form'))}
 function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image;im.onload=()=>{const s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let k=.82,d;do{d=c.toDataURL('image/jpeg',k);k-=.12}while(d.length>4e5&&k>.2);d.length>4e5?no():ok(d)};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 const A={cat:b=>{S.cat=b.dataset.v;ui('cat',S.cat);draw();scrollTo(0,0)},add:()=>form(),open:b=>{S.id=b.dataset.id;detail();openD($('#detail'))},close:b=>close(b.closest('dialog')),
@@ -264,8 +266,9 @@ document.addEventListener('submit',async e=>{e.preventDefault();const F=e.target
 let signed=false;
 function gate(msg,o={}){$('#app').innerHTML=`<div class="gate"><h1>옷장</h1><p role="status">${msg}</p>${o.wait?'<i class="bar"></i>':''}${o.retry?'<button class="btn" data-act="retry">다시 시도</button>':''}${o.login?`<a class="btn" href="${esc(APP_CONFIG.LOGIN_URL)}">대시홈에서 다시 ${o.login}</a>`:''}</div>`}
 async function boot(){gate('옷장을 불러오는 중이에요',{wait:1});
- try{if(!signed){await ClothesApi.login();signed=true}
-  const a=await ClothesApi.getItems();if(!Array.isArray(a))throw new Error('SERVER_ERROR');
+ try{let a;if(!signed){const r=await ClothesApi.login(true);signed=true;if(r&&Array.isArray(r.items))a=r.items}
+  if(!Array.isArray(a))a=await ClothesApi.getItems();
+  if(!Array.isArray(a))throw new Error('SERVER_ERROR');
   S.items=a.filter(v=>v&&v.id&&v.cat&&v.schema==='size.v1').map(norm).sort((x,y)=>x.ts-y.ts);S.items.forEach(i=>OK[i.id]=JSON.stringify(i));draw()}
  catch(e){const c=e.message;c==='API_NOT_CONFIGURED'?gate('API 주소가 아직 연결되지 않았어요.'):c==='AUTH_REQUIRED'?gate('로그인이 필요해요.',{login:'로그인'}):gate('옷장을 불러오지 못했어요. 연결을 확인해 주세요.',signed?{retry:1}:{login:'열기'})}}
 boot();
