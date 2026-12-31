@@ -182,7 +182,7 @@ const OK={},SEQ={};let line=Promise.resolve(),busy=0;
 const why=e=>e.message==='AUTH_REQUIRED'?'로그인이 끝났어요. 대시홈에서 다시 열어 주세요.':e.message==='VALIDATION_ERROR'?'저장할 수 없는 값이나 사진이에요.':'연결이 원활하지 않아요. 잠시 뒤 다시 해 주세요.';
 function send(f){busy++;const p=line.then(f).finally(()=>busy--);line=p.catch(()=>{});return p}
 /* 커버 사진(<옷 id>, <옷 id>__p2...)과 사이즈표(<옷 id>__chart, <옷 id>__chart2...) 관리 */
-const CHARTS={},PHOTOS={},THUMBS={},LEGACY_NO_THUMB=new Set(['top_1','top_2','bottom_2']);
+const CHARTS={},PHOTOS={},THUMBS={},LEGACY_NO_THUMB=new Set(['top_1','top_2','bottom_2']),MAX_COVERS=3;
 const isLegacyChartOnly=i=>LEGACY_NO_THUMB.has(i.id)&&!(i.charts&&i.charts.length);
 function coverIdsOf(i){
  const extras=(i.covers||[]).filter(k=>k!==i.id);
@@ -200,7 +200,7 @@ const photoLoaded=(pid,ver)=>{const c=PHOTOS[pid];return !!c&&(ver?c.v>=ver:true
 const photoSrc=pid=>(PHOTOS[pid]?.d)||(THUMBS[pid]||'');
 const chartLoaded=i=>{const c=CHARTS[i.id];return !!c&&c.v===i.chart};
 const hasChart=i=>!!(i.charts&&i.charts.length)||!!i.chart||(isLegacyChartOnly(i)&&!!i.image);
-function nextCoverId(i){const cur=coverIdsOf(i);if(!cur.includes(i.id))return i.id;let n=2;while(cur.includes(i.id+'__p'+n))n++;return i.id+'__p'+n}
+function nextCoverId(i){const cur=coverIdsOf(i);if(!cur.includes(i.id))return i.id;for(let n=2;n<=MAX_COVERS;n++){const k=i.id+'__p'+n;if(!cur.includes(k))return k}return ''}
 function nextChartId(i){const cur=(i.charts&&i.charts.length)?i.charts:(chartSrcFirst(i)?[i.id+'__chart']:[]);if(!cur.includes(i.id+'__chart'))return i.id+'__chart';let n=2;while(cur.includes(i.id+'__chart'+n))n++;return i.id+'__chart'+n}
 function chartSrcFirst(i){const ids=chartIdsOf(i);for(const pid of ids){const d=PHOTOS[pid]?.d;if(d)return d}return ''}
 function coverSlotHTML(i){
@@ -211,7 +211,8 @@ function coverSlotHTML(i){
  const idx=Math.min(S.covIdx,ids.length-1),activeId=ids[idx],src=photoSrc(activeId);
  const hero=src?`<div class="dphoto"><img src="${esc(src)}" alt="${title(i)} 커버 사진" data-act="zoom" data-src="${esc(src)}"></div>`:`<div class="dfig">${tileSvg(i)}</div>`;
  const strip=ids.length>1?`<div class="pstrip">${ids.map((pid,n)=>{const s=photoSrc(pid);return `<button class="pthumb" data-act="covpick" data-idx="${n}" aria-pressed="${n===idx}" aria-label="커버 사진 ${n+1}">${s?`<img src="${esc(s)}" alt="">`:''}${n===0?'<span class="pbadge">대표</span>':''}</button>`}).join('')}</div>`:'';
- return `${hero}${strip}<div class="pbar"><label class="pbtn">교체<input type="file" accept="image/*" data-upkind="cover" data-upmode="replace" data-pid="${esc(activeId)}"></label><label class="pbtn">+ 추가<input type="file" accept="image/*" data-upkind="cover" data-upmode="add"></label><button class="pbtn del" data-act="delphoto" data-kind="cover" data-pid="${esc(activeId)}">삭제</button><span id="memoSt" style="margin-left:auto;font-size:12px;color:var(--mute)"></span></div>`;
+ const addBtn=ids.length<MAX_COVERS?`<label class="pbtn">+ 추가 (${ids.length}/${MAX_COVERS})<input type="file" accept="image/*" data-upkind="cover" data-upmode="add"></label>`:`<span style="font-size:12px;color:var(--mute);padding:0 4px">대표 ${ids.length}/${MAX_COVERS}</span>`;
+ return `${hero}${strip}<div class="pbar"><label class="pbtn">교체<input type="file" accept="image/*" data-upkind="cover" data-upmode="replace" data-pid="${esc(activeId)}"></label>${addBtn}<button class="pbtn del" data-act="delphoto" data-kind="cover" data-pid="${esc(activeId)}">삭제</button><span id="memoSt" style="margin-left:auto;font-size:12px;color:var(--mute)"></span></div>`;
 }
 function slotHTML(i,fail){
  const ids=chartIdsOf(i);
@@ -247,6 +248,7 @@ function quick(i,msg,chart){const id=i.id,n=SEQ[id]=(SEQ[id]||0)+1;
  return put(i,chart).then(()=>{if(SEQ[id]===n)toast(msg);return true},e=>{if(SEQ[id]===n&&get(id)){Object.assign(get(id),{parts:{}},JSON.parse(OK[id]));draw();if($('#detail').open&&S.id===id)redetail()}toast('저장하지 못했어요. '+why(e));return false})}
 async function uploadPhoto(itemId,photoId,kind,file){
  const i=get(itemId);if(!i)return;
+ if(!photoId||(kind==='cover'&&!coverIdsOf(i).includes(photoId)&&coverIdsOf(i).length>=MAX_COVERS)){toast(`대표 이미지는 최대 ${MAX_COVERS}장까지 등록할 수 있어요.`);return}
  let data;try{data=await shrink(file)}catch{toast('이미지를 읽지 못했어요.');return}
  const st=$('#memoSt');if(st)st.textContent='사진 저장 중…';
  try{
