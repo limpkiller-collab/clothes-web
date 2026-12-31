@@ -1,8 +1,12 @@
-// 옷장 전용 GAS JSON API 클라이언트. POST text/plain(preflight 회피). sid는 메모리 전용.
+// 옷장 API 클라이언트.
+// 우선: Cloudflare Worker + KV 엣지 캐시(c 토큰, 읽기 0.1~0.2초). 폴백: 전용 GAS 직접 호출.
+// 토큰·sid는 메모리 전용(브라우저 저장소에 두지 않는다).
 var ClothesApi = (function () {
   var sid = '';
+  var cTok = '';
+  var wBase = function () { return String(APP_CONFIG.WORKER_API_BASE || '').replace(/\/+$/, ''); };
 
-  function post(body) {
+  function postGas(body) {
     var ctrl = new AbortController();
     var timer = setTimeout(function () { ctrl.abort(); }, APP_CONFIG.API_TIMEOUT_MS || 45000);
     return fetch(APP_CONFIG.API_BASE_URL, {
@@ -15,32 +19,81 @@ var ClothesApi = (function () {
     }).finally(function () { clearTimeout(timer); });
   }
 
+  function reqWorker(path, opts) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, APP_CONFIG.API_TIMEOUT_MS || 45000);
+    var headers = { Authorization: 'Bearer ' + cTok };
+    if (opts && opts.body) headers['Content-Type'] = 'application/json';
+    return fetch(wBase() + path, {
+      method: (opts && opts.method) || 'GET',
+      credentials: 'omit',
+      cache: 'no-store',
+      headers: headers,
+      body: opts && opts.body ? JSON.stringify(opts.body) : undefined,
+      signal: ctrl.signal
+    }).then(function (res) {
+      return res.json().catch(function () { throw new Error('SERVER_ERROR'); }).then(function (json) {
+        if (res.status === 401) throw new Error('AUTH_REQUIRED');
+        if (!res.ok || !json || !json.ok) {
+          throw new Error((json && json.error && json.error.code) || 'SERVER_ERROR');
+        }
+        return json;
+      });
+    }).finally(function () { clearTimeout(timer); });
+  }
+
+  function parseHash() {
+    var raw = String(location.hash || '').replace(/^#/, '');
+    if (!raw) return { tok: '', c: '' };
+    var idx = raw.indexOf('&c=');
+    if (idx < 0) return { tok: raw, c: '' };
+    return { tok: raw.slice(0, idx), c: raw.slice(idx + 3) };
+  }
+
   function login(withItems) {
-    if (!APP_CONFIG.API_BASE_URL) return Promise.reject(new Error('API_NOT_CONFIGURED'));
-    var tok = String(location.hash || '').replace(/^#/, '');
-    if (!tok) return Promise.reject(new Error('AUTH_REQUIRED'));
+    var h = parseHash();
+    if (!h.tok && !h.c) return Promise.reject(new Error('AUTH_REQUIRED'));
     history.replaceState(null, '', location.pathname + location.search);
-    return post({ fn: 'ssoStart', args: [tok], withItems: !!withItems }).then(function (r) {
+    if (h.c && wBase()) {
+      cTok = h.c;
+      if (!withItems) return Promise.resolve({ ok: true, mode: 'worker' });
+      return reqWorker('/api/clothes').then(function (r) {
+        return { ok: true, mode: 'worker', items: r.data, stale: !!r.stale };
+      });
+    }
+    if (!APP_CONFIG.API_BASE_URL) return Promise.reject(new Error('API_NOT_CONFIGURED'));
+    return postGas({ fn: 'ssoStart', args: [h.tok], withItems: !!withItems }).then(function (r) {
       if (!r || !r.ok || !r.sid) throw new Error('AUTH_REQUIRED');
       sid = r.sid;
       return r;
     });
   }
 
-  function call(action, payload) {
+  function callGas(action, payload) {
     if (!sid) return Promise.reject(new Error('AUTH_REQUIRED'));
-    return post({ action: action, sid: sid, payload: payload || {} }).then(function (json) {
+    return postGas({ action: action, sid: sid, payload: payload || {} }).then(function (json) {
       if (json && json.ok) return json.data;
-      var code = (json && json.error && json.error.code) || 'SERVER_ERROR';
-      throw new Error(code);
+      throw new Error((json && json.error && json.error.code) || 'SERVER_ERROR');
     });
   }
 
   return {
     login: login,
-    getItems: function () { return call('clothesGetMeta'); },
-    getPhoto: function (id) { return call('clothesPhoto', { id: id }); },
-    saveItem: function (itemJson) { return call('saveClothes', { itemJson: itemJson }); },
-    deleteItem: function (id) { return call('deleteClothes', { id: id }); }
+    usingWorker: function () { return !!cTok; },
+    getItems: function () {
+      return cTok ? reqWorker('/api/clothes').then(function (r) { return r.data; }) : callGas('clothesGetMeta');
+    },
+    getItemsFresh: function () {
+      return cTok ? reqWorker('/api/clothes?fresh=1').then(function (r) { return r.data; }) : callGas('clothesGetMeta');
+    },
+    getPhoto: function (id) {
+      return cTok ? reqWorker('/api/clothes/photo?id=' + encodeURIComponent(id)).then(function (r) { return r.data; }) : callGas('clothesPhoto', { id: id });
+    },
+    saveItem: function (itemJson) {
+      return cTok ? reqWorker('/api/clothes/save', { method: 'POST', body: { itemJson: itemJson } }).then(function (r) { return r.data; }) : callGas('saveClothes', { itemJson: itemJson });
+    },
+    deleteItem: function (id) {
+      return cTok ? reqWorker('/api/clothes/delete', { method: 'POST', body: { id: id } }).then(function (r) { return r.data; }) : callGas('deleteClothes', { id: id });
+    }
   };
 })();

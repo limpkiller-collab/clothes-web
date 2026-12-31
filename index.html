@@ -266,10 +266,12 @@ document.addEventListener('submit',async e=>{e.preventDefault();const F=e.target
 let signed=false;
 function gate(msg,o={}){$('#app').innerHTML=`<div class="gate"><h1>옷장</h1><p role="status">${msg}</p>${o.wait?'<i class="bar"></i>':''}${o.retry?'<button class="btn" data-act="retry">다시 시도</button>':''}${o.login?`<a class="btn" href="${esc(APP_CONFIG.LOGIN_URL)}">대시홈에서 다시 ${o.login}</a>`:''}</div>`}
 async function boot(){gate('옷장을 불러오는 중이에요',{wait:1});
- try{let a;if(!signed){const r=await ClothesApi.login(true);signed=true;if(r&&Array.isArray(r.items))a=r.items}
+ try{let a,stale=false;if(!signed){const r=await ClothesApi.login(true);signed=true;if(r&&Array.isArray(r.items)){a=r.items;stale=!!r.stale}}
   if(!Array.isArray(a))a=await ClothesApi.getItems();
   if(!Array.isArray(a))throw new Error('SERVER_ERROR');
-  S.items=a.filter(v=>v&&v.id&&v.cat&&v.schema==='size.v1').map(norm).sort((x,y)=>x.ts-y.ts);S.items.forEach(i=>OK[i.id]=JSON.stringify(i));draw()}
+  const apply=list=>{S.items=list.filter(v=>v&&v.id&&v.cat&&v.schema==='size.v1').map(norm).sort((x,y)=>x.ts-y.ts);S.items.forEach(i=>OK[i.id]=JSON.stringify(i));draw()};
+  apply(a);
+  if(stale&&ClothesApi.usingWorker&&ClothesApi.usingWorker()){ClothesApi.getItemsFresh().then(n=>{if(Array.isArray(n)&&!$('#form').open&&!$('#detail').open&&!busy)apply(n)},()=>{})}}
  catch(e){const c=e.message;c==='API_NOT_CONFIGURED'?gate('API 주소가 아직 연결되지 않았어요.'):c==='AUTH_REQUIRED'?gate('로그인이 필요해요.',{login:'로그인'}):gate('옷장을 불러오지 못했어요. 연결을 확인해 주세요.',signed?{retry:1}:{login:'열기'})}}
 boot();
 </script>
