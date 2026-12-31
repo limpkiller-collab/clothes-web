@@ -75,7 +75,7 @@ main:not(.t) .tile{grid-column:span 1}.big{grid-column:1/3}aside{grid-column:3/-
 .tr{grid-template-columns:minmax(180px,2fr) repeat(var(--n),1fr) 84px;padding:6px 0}.tr>span:first-child,.who,.fs{grid-column:auto;grid-row:auto}.th>i{display:block}.th small{display:block}.tr>div>b{font-size:18px}}
 @media(min-width:1100px){#app{display:grid;grid-template-columns:150px 1fr;gap:0 32px;padding-top:36px;max-width:1720px;margin:auto}header{display:block;top:36px;height:max-content;margin:0;padding:0}h1{font-size:30px;line-height:1;padding-bottom:76px}nav{display:block}nav button,.tools button{width:100%;min-height:44px}.tools{display:block;padding-top:36px}.tools button,.tools [data-v]{text-align:left;margin:0;display:block}.tools .add{display:flex;margin-top:36px}
 main{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 264px;gap:56px 32px;padding:0;align-items:start}.big{grid-area:1/1;position:sticky;top:36px}.stage{height:clamp(460px,calc(100dvh - 170px),900px)}.tiles{grid-area:1/2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px 32px}aside{grid-area:1/3;position:sticky;top:36px;max-height:calc(100dvh - 48px);overflow:auto;padding-right:2px}.list{grid-area:1/1/2/3}main.t .big{grid-area:1/1/2/3;position:static}main.t .stage{height:560px}main.t .list{grid-area:2/1/3/3}main.t aside{grid-area:1/3/3/4}.lb b{font-size:21px}.th{top:0}}
-.lb .no{font-weight:300;color:var(--mute)}.top .lb.m{background:var(--avg)}@media(max-width:759px){.top .stage{aspect-ratio:1}}@media(min-width:1100px){main.top:not(.t) .stage{height:clamp(420px,calc(100dvh - 170px),560px)}}.who-s{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.who-s button{flex:none}@media(max-width:1099px){.tiles{display:contents}}.who-s button{min-width:44px}@container (max-width:360px){.lb b{font-size:16px}}@media(min-width:1100px) and (max-width:1339px){#app{grid-template-columns:104px 1fr;gap:0 24px}main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 240px;gap:48px 24px}.tiles{gap:48px 16px}}
+.lb .no{font-weight:300;color:var(--mute)}.top .lb.m,.outer .lb.m{background:var(--avg)}@media(max-width:759px){.top .stage,.outer .stage{aspect-ratio:1}}@media(min-width:1100px){main.top:not(.t) .stage,main.outer:not(.t) .stage{height:clamp(420px,calc(100dvh - 170px),560px)}}.who-s{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.who-s button{flex:none}@media(max-width:1099px){.tiles{display:contents}}.who-s button{min-width:44px}@container (max-width:360px){.lb b{font-size:16px}}@media(min-width:1100px) and (max-width:1339px){#app{grid-template-columns:104px 1fr;gap:0 24px}main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 240px;gap:48px 24px}.tiles{gap:48px 16px}}
 .who-s button{display:flex;align-items:center;gap:6px}.who-s [aria-pressed=true]{text-decoration:none}.who-s i{width:14px;height:14px;border:1px solid var(--mute);flex:none}.who-s [aria-pressed=true] i{background:var(--c);border-color:var(--c)}.who-s .all{color:var(--ink);text-decoration:underline;text-underline-offset:5px}
 .act{display:flex;justify-content:space-between;align-items:center}.pk{display:grid;place-items:center;width:44px;height:44px;margin-right:-13px}.pk svg{transition:rotate .2s}.pk[aria-pressed=true]{color:var(--c)}.pk[aria-pressed=true] svg{rotate:45deg;stroke-width:2.5}
 #cmp{overflow-x:auto}#cmp table{width:100%;border-collapse:collapse;margin-top:6px}#cmp th,#cmp td{border-top:1px solid var(--line);padding:7px 0;text-align:right;font-size:13px;white-space:nowrap}#cmp thead th{border:0;font-size:12px;font-weight:400;color:var(--mute);padding-bottom:3px}#cmp th:first-child{text-align:left;font-weight:400;max-width:112px;overflow:hidden;text-overflow:ellipsis;padding-right:6px}#cmp i{display:inline-block;width:14px;margin-right:6px;vertical-align:middle}#cmp td .tight{background:var(--red);color:#fff;padding:1px 4px}#cmp td .roomy{background:var(--ink);color:var(--bg);padding:1px 4px}
@@ -93,7 +93,7 @@ main{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 264px;gap:56px 32px;paddi
 <div id="toast" popover="manual" role="status"></div>
 <script>
 /* 도면: 1단위 = 1cm. 허벅지는 옆선에서 비스듬히 재므로 정면 폭으로 줄여 그린다 */
-const DEF={top:{shoulder:50,chest:57,sleeve:60,length:70},bottom:{waist:37,thigh:32,rise:30,hem:23,length:101}};
+const DEF={top:{shoulder:50,chest:57,sleeve:60,length:70},outer:{shoulder:54,chest:64,sleeve:63,length:75},bottom:{waist:37,thigh:32,rise:30,hem:23,length:101}};
 const fill=(cat,m,b)=>{const r={};P[cat].forEach(([k])=>r[k]=m[k]||b?.[k]?.mean||DEF[cat][k]);return r};
 const means=b=>Object.fromEntries(Object.entries(b).filter(e=>e[1]).map(e=>[e[0],e[1].mean]));
 function geo(cat,m){
@@ -107,7 +107,7 @@ function stitch(i,g){
  let d=`M${g.s} 4.5Q${g.s-2} 16 ${g.c} ${g.ay}M${-g.s} 4.5Q${-g.s+2} 16 ${-g.c} ${g.ay}`;
  if(/셔츠/.test(i.type)&&!/티셔츠/.test(i.type)){d+=`M-9 0L-5 9L0 4.5L5 9L9 0M-1.8 6V${g.l}M1.8 6V${g.l}`;for(let y=13;y<g.l-6;y+=9)d+=`M0 ${y}v.6`}
  else d+=`M-11 .6Q0 13 11 .6M${-g.c} ${g.l-5}H${g.c}`;return d}
-const box=(cat,all)=>{const L=Math.max(...all.map(m=>cat==='top'?Math.max(m.length,m.sleeve*.93+9):m.length));return cat==='top'?{x:-66,y:-15,w:132,h:L+23}:{x:-52,y:-15,w:104,h:L+32}};
+const box=(cat,all)=>{const L=Math.max(...all.map(m=>cat!=='bottom'?Math.max(m.length,m.sleeve*.93+9):m.length));return cat!=='bottom'?{x:-66,y:-15,w:132,h:L+23}:{x:-52,y:-15,w:104,h:L+32}};
 const svg=(b,inner,label)=>`<svg viewBox="${b.x} ${b.y} ${b.w} ${b.h}" role="img" aria-label="${esc(label)}">${inner}</svg>`;
 /* 치수선: [부위, 선, 글자 위치 x·y, 정렬] */
 const dims=(cat,g)=>cat==='bottom'?[['waist',`M${-g.w} -3H${g.w}`,0,-9.5,'c'],['rise',`M-36 0V${g.r}`,-38,g.r*.42,'r'],['thigh',`M0 ${g.r}H${-g.a}`,-38,g.r+7,'r'],['hem',`M5 ${g.l+6}H${g.h}`,(5+g.h)/2,g.l+12,'c'],['length',`M42 0V${g.l}`,42,g.l*.58,'m']]
@@ -131,7 +131,7 @@ function cmpHTML(){const L=picked(),hc=hasCand(),b=base(S.cat),ps=P[S.cat];if(L.
  return `<table><thead><tr><th scope="col">cm</th>${ps.map(p=>`<th scope="col">${p[1]}</th>`).join('')}</tr></thead><tbody>${row('내 기준','height:10px;background:var(--avg)',p=>b[p[0]]?f1(b[p[0]].mean):'–')}${hc?row('살 옷','border-top:3px solid var(--ink)',val(S.cand[S.cat])):''}${L.map(i=>row(esc(i.name||i.brand),`border-top:2px ${S.sel[i.id]>=LINE?'dashed':'solid'} ${color(S.sel[i.id])}`,val(i.m))).join('')}</tbody></table>`}
 function marks(){$$('[data-pick]').forEach(b=>{const on=b.dataset.pick in S.sel;b.setAttribute('aria-pressed',on);b.style.setProperty('--c',on?color(S.sel[b.dataset.pick]):'transparent')});const a=$('[data-act=all]');if(a)a.textContent=picked().length?'모두 빼기':'모두 겹치기'}
 function paint(){if(!$('#stage'))return;$('#stage').innerHTML=stageInner();$('#cap').innerHTML=stageCap();$('#cmp').innerHTML=cmpHTML();marks()}
-function tileSvg(i,lab){const b=base(i.cat),m=fill(i.cat,i.m,b),B=fill(i.cat,{},b),H=box(i.cat,[B,...of(i.cat).map(x=>fill(i.cat,x.m,b))]).h,bx=i.cat==='top'?{x:-57,y:-4,w:114,h:H-15}:{x:-37,y:-3,w:74,h:H-26},cord=/코듀로이|골덴/.test(i.type+i.name),g=geo(i.cat,m);
+function tileSvg(i,lab){const b=base(i.cat),m=fill(i.cat,i.m,b),B=fill(i.cat,{},b),H=box(i.cat,[B,...of(i.cat).map(x=>fill(i.cat,x.m,b))]).h,bx=i.cat!=='bottom'?{x:-57,y:-4,w:114,h:H-15}:{x:-37,y:-3,w:74,h:H-26},cord=/코듀로이|골덴/.test(i.type+i.name),g=geo(i.cat,m);
  return svg(bx,`<path class="cloth" d="${g.d}"/>${cord?`<defs><pattern id="cord" width="2.2" height="9" patternUnits="userSpaceOnUse"><path class="st" d="M1 0V9"/></pattern></defs><path d="${g.d}" style="fill:url(#cord)"/>`:''}<path class="st" d="${stitch(i,g)}"/>${Object.values(b).some(Boolean)?`<path class="ref" d="${geo(i.cat,B).d}"/>`:''}`,lab||title(i)+' 도면')}
 const nums=(i,b)=>P[i.cat].map(p=>{const v=i.m[p[0]],o=i.parts[p[0]],x=b[p[0]],d=v&&x?v-x.mean:null;return {p,v,o:o&&o!==i.fit?o:'',d,j:d==null?'fit':judge(p,d)}});
 function tile(i,b){return `<article class="tile"><button class="pic" data-act="open" data-id="${esc(i.id)}" data-fk="o${esc(i.id)}" aria-label="${title(i)} 자세히 보기">${tileSvg(i)}</button>
@@ -140,7 +140,7 @@ function tile(i,b){return `<article class="tile"><button class="pic" data-act="o
 function table(L,b){const ps=P[S.cat];return `<div class="tb" role="table" style="--n:${ps.length}"><div class="tr th" role="row"><span role="columnheader">내 기준 <small>cm</small></span>${ps.map(p=>`<div role="columnheader"><small>${p[1]}</small><b>${b[p[0]]?f1(b[p[0]].mean):'–'}</b></div>`).join('')}<i></i></div>
 ${L.map(i=>`<div class="tr" role="row"><div class="who" role="cell"><button class="nm" data-act="open" data-id="${esc(i.id)}" data-fk="o${esc(i.id)}"><b>${title(i)}</b><span>${meta(i)}</span></button>${linkA(i)}</div>${nums(i,b).map(n=>`<div role="cell"><b>${n.v?f1(n.v):'–'}</b>${n.o?`<em class="${n.o}">${FIT[n.o]}</em>`:''}</div>`).join('')}<div class="fs" role="cell">${fitSel(i)}</div></div>`).join('')}</div>`}
 function view(){const c=S.cat,b=base(c),L=of(c),e=elaNote(),T=S.view==='table';
-$('#app').innerHTML=`<header><h1>옷장</h1><nav aria-label="종류">${['top','bottom'].map(k=>`<button data-act="cat" data-v="${k}" data-fk="c${k}" aria-pressed="${c===k}"><i>${String(of(k).length).padStart(2,'0')}</i>${CAT[k]}<span class="vh"> ${of(k).length}벌</span></button>`).join('')}</nav>
+$('#app').innerHTML=`<header><h1>옷장</h1><nav aria-label="종류">${['top','outer','bottom'].map(k=>`<button data-act="cat" data-v="${k}" data-fk="c${k}" aria-pressed="${c===k}"><i>${String(of(k).length).padStart(2,'0')}</i>${CAT[k]}<span class="vh"> ${of(k).length}벌</span></button>`).join('')}</nav>
 <div class="tools"><button data-act="mode" data-v="draw" data-fk="md" aria-pressed="${!T}">도면</button><button data-act="mode" data-v="table" data-fk="mt" aria-pressed="${T}">표</button><button class="add" data-act="add" data-fk="add">옷 추가 ${I(IC.plus,16)}</button></div></header>
 <main class="${c}${T?' t':''}">${L.length?`<section class="big" aria-label="겹쳐 보기"><div class="stage" id="stage">${stageInner()}</div><p class="capt" id="cap" aria-live="polite">${stageCap()}</p>
 <div class="who-s" role="group" aria-label="겹쳐 볼 옷"><button class="all" data-act="all" data-fk="all"></button>${L.map(i=>`<button data-act="pick" data-pick="${esc(i.id)}" data-fk="h${esc(i.id)}" aria-pressed="${i.id in S.sel}"><i></i>${esc(i.name||i.brand)}</button>`).join('')}</div><div id="cmp">${cmpHTML()}</div></section>`:''}
@@ -150,8 +150,9 @@ ${L.length?T?`<section class="list">${table(L,b)}</section>`:`<section class="ti
 
 "use strict";
 const P={top:[['shoulder','어깨',-1,2.5],['chest','가슴',-3,5],['sleeve','소매',-2,3],['length','총장',-3,4]],
+outer:[['shoulder','어깨',-1,2.5],['chest','가슴',-3,5],['sleeve','소매',-2,3],['length','총장',-3,4]],
 bottom:[['waist','허리단면',-1.5,3],['thigh','허벅지',-2,3],['rise','밑위',-2,3],['hem','밑단',-3,3],['length','총기장',-3.5,3]]};
-const CAT={top:'상의',bottom:'하의'},FIT={roomy:'여유',good:'딱 좋음',tight:'타이트'},J={fit:'딱 맞음',roomy:'여유',tight:'타이트'};
+const CAT={top:'상의',outer:'아우터',bottom:'하의'},FIT={roomy:'여유',good:'딱 좋음',tight:'타이트'},J={fit:'딱 맞음',roomy:'여유',tight:'타이트'};
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const f1=n=>(Math.round(n*10)/10).toFixed(1).replace(/\.0$/,'');
@@ -161,9 +162,9 @@ const IC={plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/
 top:'<path d="M8 4l-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>',bottom:'<path d="M7 3h10l2 18h-5l-2-11-2 11H5z"/>',rule:'<path d="M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v3"/>'};
 /* 화면 상태만 이 탭에 기억한다. 옷 데이터는 기억하지 않는다 */
 const ui=(k,v)=>{try{return v===undefined?sessionStorage.getItem('size.ui.'+k):sessionStorage.setItem('size.ui.'+k,v)}catch{return null}};
-const S={cat:ui('cat')==='top'?'top':'bottom',open:ui('chkOpen')?ui('chkOpen')==='1':innerWidth>=1100,view:ui('view')==='table'?'table':'draw',sel:{},tol:false,cand:{top:{},bottom:{}},id:null,edit:null,img:'',items:[]};
+const S={cat:CAT[ui('cat')]?ui('cat'):'bottom',open:ui('chkOpen')?ui('chkOpen')==='1':innerWidth>=1100,view:ui('view')==='table'?'table':'draw',sel:{},tol:false,cand:{top:{},outer:{},bottom:{}},id:null,edit:null,img:'',items:[]};
 /* 저장 형식 size.v1. 모르는 항목은 지우지 않고 그대로 되돌려 저장한다 */
-function norm(v){const m={},parts={},cat=v.cat==='top'?'top':'bottom',ts=Number(v.ts)||Date.now();
+function norm(v){const m={},parts={},cat=CAT[v.cat]?v.cat:'bottom',ts=Number(v.ts)||Date.now();
  for(const k in v.m||{}){const n=parseFloat(v.m[k]);if(n>0)m[k]=n}
  for(const k in v.parts||{})if(FIT[v.parts[k]])parts[k]=v.parts[k];
  const t={};['type','brand','name','size','memo','link','image'].forEach(k=>t[k]=v[k]==null?'':String(v[k]));
