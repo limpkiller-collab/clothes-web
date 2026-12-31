@@ -89,8 +89,8 @@ var ClothesApi = (function () {
     getThumbs: function () {
       return cTok ? reqWorker('/api/clothes/thumbs').then(function (r) { return r.data || {}; }) : Promise.resolve({});
     },
-    getPhoto: function (id) {
-      return cTok ? reqWorker('/api/clothes/photo?id=' + encodeURIComponent(id)).then(function (r) { return r.data; }) : callGas('clothesPhoto', { id: id });
+    getPhoto: function (id, ver) {
+      return cTok ? reqWorker('/api/clothes/photo?id=' + encodeURIComponent(id) + (ver ? '&v=' + ver : '')).then(function (r) { return r.data; }) : callGas('clothesPhoto', { id: id });
     },
     saveItem: function (itemJson) {
       return cTok ? reqWorker('/api/clothes/save', { method: 'POST', body: { itemJson: itemJson } }).then(function (r) { return r.data; }) : callGas('saveClothes', { itemJson: itemJson });

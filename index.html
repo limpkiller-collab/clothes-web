@@ -168,16 +168,20 @@ function norm(v){const m={},parts={},cat=CAT[v.cat]?v.cat:'bottom',ts=Number(v.t
  for(const k in v.m||{}){const n=parseFloat(v.m[k]);if(n>0)m[k]=n}
  for(const k in v.parts||{})if(FIT[v.parts[k]])parts[k]=v.parts[k];
  const t={};['type','brand','name','size','memo','link','image'].forEach(k=>t[k]=v[k]==null?'':String(v[k]));
- return {...v,...t,schema:'size.v1',id:String(v.id),cat,m,parts,fit:FIT[v.fit]?v.fit:'good',elastic:!!v.elastic,ts,upd:Number(v.upd)||ts}}
+ return {...v,...t,schema:'size.v1',id:String(v.id),cat,m,parts,fit:FIT[v.fit]?v.fit:'good',elastic:!!v.elastic,chart:Number(v.chart)||0,ts,upd:Number(v.upd)||ts}}
 /* 저장은 한 줄로 세운다: 같은 옷을 연달아 고쳐도 마지막 값이 남는다. 실패하면 서버가 확인한 값으로 되돌린다 */
 const OK={},SEQ={};let line=Promise.resolve(),busy=0;
 const why=e=>e.message==='AUTH_REQUIRED'?'로그인이 끝났어요. 대시홈에서 다시 열어 주세요.':e.message==='VALIDATION_ERROR'?'저장할 수 없는 값이나 사진이에요.':'연결이 원활하지 않아요. 잠시 뒤 다시 해 주세요.';
 function send(f){busy++;const p=line.then(f).finally(()=>busy--);line=p.catch(()=>{});return p}
-const PHOTOCACHE={},THUMBS={},LEGACY_NO_THUMB=new Set(['top_1','top_2','bottom_1','bottom_2','bottom_3','bottom_4','bottom_5']),HAS_SIZE_CHART=LEGACY_NO_THUMB;
-async function fillMissingThumbs(){if(!(ClothesApi.usingWorker&&ClothesApi.usingWorker()))return;const miss=S.items.filter(i=>i.image==='@img'&&!THUMBS[i.id]&&!LEGACY_NO_THUMB.has(i.id));if(!miss.length)return;let ch=false;for(const it of miss){try{const d=await ClothesApi.getPhoto(it.id);if(typeof d==='string'&&d){THUMBS[it.id]=d;PHOTOCACHE[it.id]=d;ch=true}}catch{}}if(ch&&!$('#form').open&&!$('#detail').open)draw()}
-function put(i){i.upd=Date.now();const out=(i.image&&PHOTOCACHE[i.id]&&i.image===PHOTOCACHE[i.id])?{...i,image:'@img'}:i;const j=JSON.stringify(out);return send(()=>ClothesApi.saveItem(j)).then(()=>{OK[i.id]=j;if(out.image&&out.image.indexOf('data:')===0)PHOTOCACHE[i.id]=out.image})}
-function quick(i,msg){const id=i.id,n=SEQ[id]=(SEQ[id]||0)+1;
- return put(i).then(()=>{if(SEQ[id]===n)toast(msg);return true},e=>{if(SEQ[id]===n&&get(id)){Object.assign(get(id),{parts:{}},JSON.parse(OK[id]));draw();if($('#detail').open&&S.id===id)redetail()}toast('저장하지 못했어요. '+why(e));return false})}
+/* 사이즈표는 <옷 id>__chart 로 따로 둔다. 예전 7벌은 옷 사진 자리에 사이즈표가 들어 있다 */
+const CHARTS={},THUMBS={},LEGACY_NO_THUMB=new Set(['top_1','top_2','bottom_1','bottom_2','bottom_3','bottom_4','bottom_5']);
+const hasChart=i=>!!i.chart||(LEGACY_NO_THUMB.has(i.id)&&!!i.image),chartSrc=i=>{const c=CHARTS[i.id];return c&&c.v===i.chart?c.d:''};
+const slotHTML=(i,fail)=>{const im=chartSrc(i);return im?`<button class="chart" data-act="zoom" aria-label="사이즈표 전체화면으로 보기"><img src="${esc(im)}" alt="${esc(i.name)} 사이즈표"></button>`:fail?'<p class="nochart">사진을 불러오지 못했어요.</p>':hasChart(i)?'<p class="nochart">사이즈표 불러오는 중…</p>':`<p class="nochart">등록된 쇼핑몰 사이즈표 이미지가 없어요.${web(i)?` <a href="${esc(i.link)}" target="_blank" rel="noopener" style="text-decoration:underline;color:var(--ink)">상품 페이지에서 보기</a>`:''}</p>`};
+const paintSlot=(id,fail)=>{const p=$('#photoSlot'),i=get(id);if(p&&i&&$('#detail').open&&S.id===id)p.innerHTML=slotHTML(i,fail)};
+async function fillMissingThumbs(){if(!(ClothesApi.usingWorker&&ClothesApi.usingWorker()))return;const miss=S.items.filter(i=>i.image==='@img'&&!THUMBS[i.id]&&!LEGACY_NO_THUMB.has(i.id));if(!miss.length)return;let ch=false;for(const it of miss){try{const d=await ClothesApi.getPhoto(it.id);if(typeof d==='string'&&d){THUMBS[it.id]=d;ch=true}}catch{}}if(ch&&!$('#form').open&&!$('#detail').open)draw()}
+function put(i,chart){i.upd=Date.now();const j=JSON.stringify(i);return send(()=>ClothesApi.saveItem(chart?JSON.stringify({...i,chart}):j)).then(()=>{if(chart){i.chart=i.upd;CHARTS[i.id]={v:i.chart,d:chart}}OK[i.id]=chart?JSON.stringify({...JSON.parse(j),chart:i.chart}):j})}
+function quick(i,msg,chart){const id=i.id,n=SEQ[id]=(SEQ[id]||0)+1;
+ return put(i,chart).then(()=>{if(SEQ[id]===n)toast(msg);return true},e=>{if(SEQ[id]===n&&get(id)){Object.assign(get(id),{parts:{}},JSON.parse(OK[id]));draw();if($('#detail').open&&S.id===id)redetail()}toast('저장하지 못했어요. '+why(e));return false})}
 addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
 const of=c=>S.items.filter(i=>i.cat===c),get=id=>S.items.find(i=>i.id===id);
 function base(cat){const r={};P[cat].forEach(([k])=>{const v=of(cat).filter(i=>(i.parts[k]||i.fit)==='good'&&i.m[k]>0).map(i=>i.m[k]);
@@ -203,18 +207,17 @@ const linkA=i=>web(i)?`<a class="ico" href="${esc(i.link)}" target="_blank" rel=
 const title=i=>esc([i.brand,i.name].filter(Boolean).join(' '));
 const meta=i=>[i.type,i.size,i.elastic?'밴딩':''].filter(Boolean).map(esc).join(' · ');
 const emptyHTML=()=>`<div class="empty"><p>아직 ${CAT[S.cat]} 기록이 없어요.<br>첫 벌을 넣으면 내 기준이 생겨요.</p><button class="btn" data-act="add">새 옷 추가</button></div>`;
-const src=i=>/^(data:image\/|https?:)/i.test(i.image)?i.image:'';
 /* 화면 그리기 */
 function draw(){const k=document.activeElement?.dataset?.fk;view();if(k)$(`#app [data-fk="${k}"]`)?.focus()}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;try{t.hidePopover();}catch{}t.showPopover();clearTimeout(tt);tt=setTimeout(()=>t.hidePopover(),2000)}
 const close=d=>d.close();
 function openD(d){if(!d.open)d.showModal();$('.body',d)?.scrollTo(0,0)}
-function loadPhoto(id){if(PHOTOCACHE[id])return;ClothesApi.getPhoto(id).then(d=>{if(typeof d==='string'&&d){PHOTOCACHE[id]=d;const it=get(id);if(it&&it.image==='@img')it.image=d;if($('#detail').open&&S.id===id){const p=$('#photoSlot');if(p)p.innerHTML=`<button class="chart" data-act="zoom" aria-label="사이즈표 전체화면으로 보기"><img src="${esc(d)}" alt="${esc(it?it.name:'')} 사이즈표"></button>`}}else if($('#detail').open&&S.id===id){const p=$('#photoSlot');if(p)p.innerHTML='<p class="nochart">첨부한 사이즈표가 없어요.</p>'}},()=>{if($('#detail').open&&S.id===id){const p=$('#photoSlot');if(p)p.innerHTML='<p class="nochart">사진을 불러오지 못했어요.</p>'}})}
-function detail(){const i=get(S.id),b=base(i.cat),isChart=HAS_SIZE_CHART.has(i.id);if(isChart&&i.image==='@img'&&PHOTOCACHE[i.id])i.image=PHOTOCACHE[i.id];const im=isChart?src(i):'',pend=isChart&&i.image==='@img'&&!im;
+function loadChart(i){const id=i.id,v=i.chart;ClothesApi.getPhoto(v?id+'__chart':id,v).then(d=>{if(typeof d==='string'&&d)CHARTS[id]={v,d};paintSlot(id,!d)},()=>paintSlot(id,true))}
+function detail(){const i=get(S.id),b=base(i.cat);
 const rows=P[i.cat].map(p=>{const v=i.m[p[0]],x=b[p[0]],d=v&&x?v-x.mean:null,j=d==null?'':judge(p,d),o=i.parts[p[0]]||'';
  return `<tr><td>${p[1]}</td><td class="r val"><input type="number" inputmode="decimal" step="0.1" min="0" data-dm="${p[0]}" aria-label="${p[1]} 치수(cm)" placeholder="–" value="${v??''}"><small>cm</small></td><td class="r ref">${x?f1(x.mean):'–'}</td><td class="r diff ${j}">${d==null?'–':d===0?'0':sg(d)}</td><td class="r"><span class="sel ${o}"><select data-part="${p[0]}" data-fk="p${p[0]}" aria-label="${p[1]} 핏">${Object.entries({'':'미지정',roomy:'큼',over:'적당함(오버핏)',good:'적당함(레귤러)',tight:'작음'}).map(([k,t])=>`<option value="${k}" ${o===k?'selected':''}>${t}</option>`).join('')}</select>${I(IC.down,14)}</span></td></tr>`}).join('');
 $('#detail').innerHTML=`<div class="grab"><i></i><div><h2 id="dtTitle">${title(i)}</h2><p id="dtMeta">${CAT[i.cat]} · ${meta(i)}</p></div><button class="ico" data-act="close" aria-label="닫기">${I(IC.x)}</button></div><div class="body"><div class="dfig">${tileSvg(i)}</div><p class="key"><i></i>내 기준 윤곽<span id="memoSt" style="margin-left:auto;font-size:12px;color:var(--mute)"></span></p>
-<div id="photoSlot">${isChart?(im?`<button class="chart" data-act="zoom" aria-label="사이즈표 전체화면으로 보기"><img src="${esc(im)}" alt="${esc(i.name)} 사이즈표"></button>`:pend?'<p class="nochart">사이즈표 불러오는 중…</p>':'<p class="nochart">첨부한 사이즈표가 없어요.</p>'):`<p class="nochart">등록된 쇼핑몰 사이즈표 이미지가 없어요.${web(i)?` <a href="${esc(i.link)}" target="_blank" rel="noopener" style="text-decoration:underline;color:var(--ink)">상품 페이지에서 보기</a>`:''}</p>`}</div>
+<div id="photoSlot">${slotHTML(i)}</div>
 <div class="fld"><span>종류</span>${seg('dcat',CAT,i.cat)}</div>
 <div class="fld"><span>전체 핏</span>${seg('dfit',FIT,i.fit)}</div>
 <table class="stbl" aria-label="사이즈표"><thead><tr><th>부위</th><th class="r">내 옷</th><th class="r">내 기준</th><th class="r">차이</th><th class="r">평가</th></tr></thead><tbody>${rows}</tbody></table>
@@ -222,26 +225,26 @@ $('#detail').innerHTML=`<div class="grab"><i></i><div><h2 id="dtTitle">${title(i
 <div class="inmeta"><label><span>브랜드</span><input data-dfield="brand" value="${esc(i.brand)}"></label><label><span>품목</span><input data-dfield="type" value="${esc(i.type)}"></label><label class="full"><span>상품명</span><input data-dfield="name" value="${esc(i.name)}"></label><label><span>사이즈</span><input data-dfield="size" value="${esc(i.size)}"></label><label><span>상품 링크</span><input data-dfield="link" type="url" placeholder="https://" value="${esc(i.link)}"></label></div>
 <label class="fld"><span>메모</span><textarea id="memo" rows="2" placeholder="둘레, 수선 기록 등">${esc(i.memo)}</textarea></label>
 <div class="acts end">${web(i)?`<a class="btn sub" id="dtLink" href="${esc(i.link)}" target="_blank" rel="noopener">상품 보기</a>`:''}<label class="btn sub" style="position:relative;cursor:pointer">사이즈표 변경<input type="file" accept="image/*" id="dfile" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><button class="txt del" data-act="ask">삭제</button></div>
-<div class="ask" id="ask" hidden><p>이 옷을 지울까요? 되돌릴 수 없어요.</p><button class="btn sub" data-act="noask">취소</button><button class="btn red" data-act="del">지우기</button></div></div>`;if(pend)loadPhoto(i.id)}
+<div class="ask" id="ask" hidden><p>이 옷을 지울까요? 되돌릴 수 없어요.</p><button class="btn sub" data-act="noask">취소</button><button class="btn red" data-act="del">지우기</button></div></div>`;if(hasChart(i)&&!chartSrc(i))loadChart(i)}
 function redetail(){const y=$('#detail .body').scrollTop,m=$('#memo').value;detail();$('#memo').value=m;$('#detail .body').scrollTop=y;draw()}
 let memoTimer=null,dfTimer=null;
 function syncDetailNums(i){const b=base(i.cat),df=$('#detail .dfig');if(df)df.innerHTML=tileSvg(i);const t=$('#dtTitle'),mt=$('#dtMeta');if(t)t.innerHTML=title(i);if(mt)mt.innerHTML=`${CAT[i.cat]} · ${meta(i)}`;P[i.cat].forEach(p=>{const v=i.m[p[0]],x=b[p[0]],d=v&&x?v-x.mean:null,j=d==null?'':judge(p,d),sel=$(`#detail select[data-part="${p[0]}"]`),tr=sel?.closest('tr');if(!tr)return;const tds=tr.querySelectorAll('td');if(tds[2])tds[2].textContent=x?f1(x.mean):'–';if(tds[3]){tds[3].className='r diff '+j;tds[3].textContent=d==null?'–':d===0?'0':sg(d)}});draw()}
 async function saveInline(id,mut,msg){const i=get(id);if(!i)return;const changed=mut(i);if(!changed)return;const st=$('#memoSt');if(st)st.textContent='저장 중…';syncDetailNums(i);const ok=await quick(i,msg);const st2=$('#memoSt');if(st2&&S.id===id)st2.textContent=ok?'자동 저장됨':'저장 실패'}
 async function saveMemoInline(id,val){return saveInline(id,i=>{const v=val.trim();if(v===i.memo)return false;i.memo=v;return true},'메모를 저장했어요')}
 const measF=(cat,m)=>{const b=base(cat);return P[cat].map(p=>`<label><span>${p[1]}</span><input type="number" inputmode="decimal" step="0.1" min="0" name="m_${p[0]}" placeholder="${b[p[0]]?f1(b[p[0]].mean):'–'}" value="${m[p[0]]??''}"></label>`).join('')};
-function form(i,m={}){S.edit=i?.id||null;S.nid=null;S.img=i?.image||'';const v=i||{},c=i?.cat||S.cat,t=(n,l,ph,ty='text')=>`<label class="fld"><span>${l}</span><input name="${n}" type="${ty}" placeholder="${ph}" value="${esc(v[n])}"></label>`;
+function form(i,m={}){S.edit=i?.id||null;S.nid=null;S.img='';const v=i||{},c=i?.cat||S.cat,t=(n,l,ph,ty='text')=>`<label class="fld"><span>${l}</span><input name="${n}" type="${ty}" placeholder="${ph}" value="${esc(v[n])}"></label>`;
 $('#form').innerHTML=`<div class="grab"><i></i><div><h2>${i?'옷 정보 수정':'새 옷 추가'}</h2></div><button class="ico" data-act="close" aria-label="닫기">${I(IC.x)}</button></div><form class="body" novalidate>
 <div class="fld"><span>종류</span>${seg('cat',CAT,c)}</div><div class="two">${t('brand','브랜드','노스빌')}${t('name','상품명','헤비 맨투맨')}${t('type','품목','슬랙스')}${t('size','구매 사이즈','L')}</div>
 <div class="fld"><span>부위별 실측 (cm)</span><div class="meas" style="--n:${P[c].length}">${measF(c,i?.m||m)}</div></div><div class="fld"><span>핏</span>${seg('fit',FIT,i?.fit||'good')}</div>
 <label class="fld"><span>메모</span><textarea name="memo" rows="2" placeholder="둘레, 수선 기록 등">${esc(v.memo)}</textarea></label>${t('link','상품 링크','https://','url')}
-<label class="up"><img id="prev" alt="" ${i&&src(i)?`src="${esc(src(i))}"`:'hidden'}><span id="upt">${i&&(src(i)||i.image==='@img')?'사이즈표 바꾸기':'사이즈표 사진 첨부'}</span><input type="file" accept="image/*" id="file"></label>
+<label class="up"><img id="prev" alt="" hidden><span id="upt">${i&&hasChart(i)?'사이즈표 바꾸기':'사이즈표 사진 첨부'}</span><input type="file" accept="image/*" id="file"></label>
 <p class="err" id="err" role="alert"></p><div class="acts end stick"><button type="button" class="btn sub" data-act="close">취소</button><button class="btn" id="save">저장</button></div></form>`;openD($('#form'))}
 function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image;im.onload=()=>{const s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let k=.82,d;do{d=c.toDataURL('image/jpeg',k);k-=.12}while(d.length>4e5&&k>.2);d.length>4e5?no():ok(d)};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 const A={cat:b=>{S.cat=b.dataset.v;ui('cat',S.cat);draw();scrollTo(0,0)},add:()=>form(),open:b=>{S.id=b.dataset.id;detail();openD($('#detail'))},close:b=>close(b.closest('dialog')),
  mode:b=>{S.view=b.dataset.v;ui('view',S.view);draw()},pick:b=>{const id=b.dataset.pick;pick(id);paint();if(b.matches('.pk'))toast(`${get(id).name||get(id).brand} ${id in S.sel?'겹치기':'빼기'} · ${picked().length}벌`)},all:()=>{picked().length?picked().forEach(i=>pick(i.id)):of(S.cat).forEach(i=>pick(i.id));paint()},
  fold:()=>{S.open=!S.open;ui('chkOpen',S.open?'1':'0');draw();if(S.open)$('[data-cand]')?.focus()},tol:()=>{S.tol=!S.tol;draw()},clear:()=>{S.cand[S.cat]={};draw()},
  candadd:()=>{const m=S.cand[S.cat];Object.keys(m).length?form(null,m):toast('먼저 실측을 하나 이상 넣어 주세요')},
- zoom:()=>{const i=get(S.id);$('#viewer img').src=src(i)||THUMBS[i.id]||'';openD($('#viewer'))},memo:async b=>{const i=get(S.id),v=$('#memo').value;i.memo=v.trim();b.disabled=true;b.textContent='저장 중';const ok=await quick(i,'메모를 저장했어요');if(!ok&&S.id===i.id&&$('#memo'))$('#memo').value=v;const n=$('[data-act=memo]');if(n){n.disabled=false;n.textContent='메모 저장'}},
+ zoom:()=>{const i=get(S.id);$('#viewer img').src=chartSrc(i);openD($('#viewer'))},memo:async b=>{const i=get(S.id),v=$('#memo').value;i.memo=v.trim();b.disabled=true;b.textContent='저장 중';const ok=await quick(i,'메모를 저장했어요');if(!ok&&S.id===i.id&&$('#memo'))$('#memo').value=v;const n=$('[data-act=memo]');if(n){n.disabled=false;n.textContent='메모 저장'}},
  edit:()=>{const i=get(S.id);close($('#detail'));form(i)},ask:()=>{$('#ask').hidden=false;$('#ask').scrollIntoView({block:'nearest'});$('#ask button').focus()},noask:()=>{$('#ask').hidden=true;$('[data-act=ask]').focus()},
  del:async b=>{const id=S.id;b.disabled=true;b.textContent='지우는 중';
  try{await send(()=>ClothesApi.deleteItem(id));S.items=S.items.filter(i=>i.id!==id);delete S.sel[id];if(S.id===id)close($('#detail'));draw();toast('옷장에서 지웠어요')}
@@ -254,7 +257,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
  else if(t.name==='dcat'){const i=get(S.id);i.cat=t.value;delete S.sel[i.id];S.cat=t.value;ui('cat',S.cat);redetail();quick(i,'종류 · '+CAT[t.value]+' 저장')}
  else if(d.dm){clearTimeout(dfTimer);const raw=t.value.trim(),n=parseFloat(raw);saveInline(S.id,i=>{const next=n>0?Math.round(n*10)/10:undefined;if(i.m[d.dm]===next)return false;next?i.m[d.dm]=next:delete i.m[d.dm];return true},'치수를 저장했어요')}
  else if(d.dfield){clearTimeout(dfTimer);const val=t.value;saveInline(S.id,i=>{let v=val.trim();if(d.dfield==='link'&&v&&!/^https?:\/\//i.test(v))v='https://'+v;if(i[d.dfield]===v)return false;i[d.dfield]=v;return true},'정보를 저장했어요')}
- else if(t.id==='dfile'&&t.files[0]){const i=get(S.id);try{const data=await shrink(t.files[0]);i.image=data;HAS_SIZE_CHART.add(i.id);const sl=$('#photoSlot');if(sl)sl.innerHTML=`<button class="chart" data-act="zoom" aria-label="사이즈표 전체화면으로 보기"><img src="${esc(data)}" alt="${esc(i.name)} 사이즈표"></button>`;const ok=await quick(i,'사이즈표를 저장했어요');if(ok){PHOTOCACHE[i.id]=data}}catch{toast('이미지를 읽지 못했어요.')}}
+ else if(t.id==='dfile'&&t.files[0]){const i=get(S.id);let data;try{data=await shrink(t.files[0])}catch{toast('이미지를 읽지 못했어요.');return}if(await quick(i,'사이즈표를 저장했어요',data))paintSlot(i.id)}
  else if(t.id==='memo'){clearTimeout(memoTimer);saveMemoInline(S.id,t.value)}
  else if(t.name==='cat'){const m={};$$('.meas input').forEach(x=>{if(x.value)m[x.name.slice(2)]=x.value});const g=$('.meas');g.style.setProperty('--n',P[t.value].length);g.innerHTML=measF(t.value,m)}
  else if(t.id==='file'&&t.files[0]){try{S.img=await shrink(t.files[0]);$('#prev').src=S.img;$('#prev').hidden=false;$('#upt').textContent='사이즈표 바꾸기';$('#err').textContent=''}catch{$('#err').textContent='이미지를 읽지 못했어요. 다른 사진으로 해 보세요.'}}});
@@ -266,9 +269,9 @@ document.addEventListener('submit',async e=>{e.preventDefault();const F=e.target
  let l=d.link.trim();if(l){if(!/^https?:\/\//i.test(l))l='https://'+l;try{l=new URL(l).href}catch{return bad('상품 링크가 주소 형식이 아니에요.','link')}}
  /* 서버가 저장을 확인한 뒤에 닫는다. 실패하면 입력한 값을 그대로 둔다 */
  const old=get(S.edit),now=Date.now();S.nid??=`${d.cat}_${now.toString(36)}${10+Math.floor(Math.random()*90)}`;
- const i={...(old||{schema:'size.v1',id:S.nid,parts:{},elastic:false,ts:now}),cat:d.cat,type:d.type.trim(),brand:d.brand.trim(),name:d.name.trim(),size:d.size.trim(),m,fit:d.fit,memo:d.memo.trim(),link:l,image:S.img};
+ const i={...(old||{schema:'size.v1',id:S.nid,parts:{},elastic:false,ts:now}),cat:d.cat,type:d.type.trim(),brand:d.brand.trim(),name:d.name.trim(),size:d.size.trim(),m,fit:d.fit,memo:d.memo.trim(),link:l,image:old?.image||''};
  B.disabled=true;B.textContent='저장 중';$('#err').textContent='';
- try{await put(i)}catch(x){const t='저장하지 못했어요. '+why(x);if(F.isConnected&&$('#form').open){$('#err',F).textContent=t;B.disabled=false;B.textContent='저장'}else toast(t);return}
+ try{await put(i,S.img)}catch(x){const t='저장하지 못했어요. '+why(x);if(F.isConnected&&$('#form').open){$('#err',F).textContent=t;B.disabled=false;B.textContent='저장'}else toast(t);return}
  const at=S.items.findIndex(x=>x.id===i.id);at<0?S.items.push(i):S.items[at]=i;if(old&&old.cat!==i.cat)delete S.sel[i.id];
  if(F.isConnected){S.cat=i.cat;ui('cat',S.cat);close($('#form'))}draw();toast('옷장에 저장했어요')});
 /* 아래로 밀어 닫기 */
