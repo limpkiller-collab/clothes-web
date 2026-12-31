@@ -136,7 +136,7 @@ function tileSvg(i,lab){const b=base(i.cat),m=fill(i.cat,i.m,b),B=fill(i.cat,{},
 const nums=(i,b)=>P[i.cat].map(p=>{const v=i.m[p[0]],o=i.parts[p[0]],x=b[p[0]],d=v&&x?v-x.mean:null;return {p,v,o:o&&o!==i.fit?o:'',d,j:d==null?'fit':judge(p,d)}});
 function tile(i,b){const th=THUMBS[i.id];return `<article class="tile"><button class="pic${th?' has-photo':''}" data-act="open" data-id="${esc(i.id)}" data-fk="o${esc(i.id)}" aria-label="${title(i)} 자세히 보기">${th?`<img class="tphoto" src="${esc(th)}" alt="${title(i)}">`:tileSvg(i)}</button>
 <div class="cap"><button class="nm" data-act="open" data-id="${esc(i.id)}" tabindex="-1"><b>${title(i)}</b><span>${meta(i)}</span></button>${linkA(i)}</div><div class="act">${fitSel(i)}<button class="pk" data-act="pick" data-pick="${esc(i.id)}" data-fk="k${esc(i.id)}" aria-pressed="${i.id in S.sel}" aria-label="${title(i)} 겹쳐 보기">${I(IC.plus,18)}</button></div>
-<dl>${nums(i,b).map(n=>`<div><dt>${n.p[1]}</dt><dd>${n.v?f1(n.v):'–'}</dd><dd class="d">${n.o?`<em class="${n.o}">${FIT[n.o]}</em>`:n.d==null?'':n.d===0?'0':sg(n.d)}</dd></div>`).join('')}</dl></article>`}
+<dl>${nums(i,b).map(n=>`<div><dt>${n.p[1]}</dt><dd>${n.v?f1(n.v):'–'}</dd><dd class="d">${n.o?`<em class="${n.o}">${SFIT[n.o]||FIT[n.o]}</em>`:n.d==null?'':n.d===0?'0':sg(n.d)}</dd></div>`).join('')}</dl></article>`}
 function table(L,b){const ps=P[S.cat];return `<div class="tb" role="table" style="--n:${ps.length}"><div class="tr th" role="row"><span role="columnheader">내 기준 <small>cm</small></span>${ps.map(p=>`<div role="columnheader"><small>${p[1]}</small><b>${b[p[0]]?f1(b[p[0]].mean):'–'}</b></div>`).join('')}<i></i></div>
 ${L.map(i=>`<div class="tr" role="row"><div class="who" role="cell"><button class="nm" data-act="open" data-id="${esc(i.id)}" data-fk="o${esc(i.id)}"><b>${title(i)}</b><span>${meta(i)}</span></button>${linkA(i)}</div>${nums(i,b).map(n=>`<div role="cell"><b>${n.v?f1(n.v):'–'}</b>${n.o?`<em class="${n.o}">${FIT[n.o]}</em>`:''}</div>`).join('')}<div class="fs" role="cell">${fitSel(i)}</div></div>`).join('')}</div>`}
 function view(){const c=S.cat,b=base(c),L=of(c),e=elaNote(),T=S.view==='table';
@@ -152,7 +152,7 @@ ${L.length?T?`<section class="list">${table(L,b)}</section>`:`<section class="ti
 const P={top:[['shoulder','어깨',-1,2.5],['chest','가슴',-3,5],['sleeve','소매',-2,3],['length','총장',-3,4]],
 outer:[['shoulder','어깨',-1,2.5],['chest','가슴',-3,5],['sleeve','소매',-2,3],['length','총장',-3,4]],
 bottom:[['waist','허리단면',-1.5,3],['thigh','허벅지',-2,3],['rise','밑위',-2,3],['hem','밑단',-3,3],['length','총기장',-3.5,3]]};
-const CAT={top:'상의',outer:'아우터',bottom:'하의'},FIT={roomy:'큼',over:'적당함(오버핏)',good:'적당함(레귤러)',tight:'작음'},J={fit:'적당함(레귤러)',roomy:'큼',tight:'작음'};
+const CAT={top:'상의',outer:'아우터',bottom:'하의'},FIT={roomy:'큼',over:'적당함(오버핏)',good:'적당함(레귤러)',tight:'작음'},SFIT={roomy:'큼',over:'오버핏',good:'레귤러',tight:'작음'},J={fit:'적당함(레귤러)',roomy:'큼',tight:'작음'};
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const f1=n=>(Math.round(n*10)/10).toFixed(1).replace(/\.0$/,'');
@@ -173,10 +173,11 @@ function norm(v){const m={},parts={},cat=CAT[v.cat]?v.cat:'bottom',ts=Number(v.t
 const OK={},SEQ={};let line=Promise.resolve(),busy=0;
 const why=e=>e.message==='AUTH_REQUIRED'?'로그인이 끝났어요. 대시홈에서 다시 열어 주세요.':e.message==='VALIDATION_ERROR'?'저장할 수 없는 값이나 사진이에요.':'연결이 원활하지 않아요. 잠시 뒤 다시 해 주세요.';
 function send(f){busy++;const p=line.then(f).finally(()=>busy--);line=p.catch(()=>{});return p}
-/* 사이즈표는 <옷 id>__chart 로 따로 둔다. 예전 7벌은 옷 사진 자리에 사이즈표가 들어 있다 */
-const CHARTS={},THUMBS={},LEGACY_NO_THUMB=new Set(['top_1','top_2','bottom_1','bottom_2','bottom_3','bottom_4','bottom_5']);
-const hasChart=i=>!!i.chart||(LEGACY_NO_THUMB.has(i.id)&&!!i.image),chartSrc=i=>{const c=CHARTS[i.id];return c&&c.v===i.chart?c.d:''};
-const slotHTML=(i,fail)=>{const im=chartSrc(i);return im?`<button class="chart" data-act="zoom" aria-label="사이즈표 전체화면으로 보기"><img src="${esc(im)}" alt="${esc(i.name)} 사이즈표"></button>`:fail?'<p class="nochart">사진을 불러오지 못했어요.</p>':hasChart(i)?'<p class="nochart">사이즈표 불러오는 중…</p>':`<p class="nochart">등록된 쇼핑몰 사이즈표 이미지가 없어요.${web(i)?` <a href="${esc(i.link)}" target="_blank" rel="noopener" style="text-decoration:underline;color:var(--ink)">상품 페이지에서 보기</a>`:''}</p>`};
+/* 사이즈표는 <옷 id>__chart 로 따로 둔다. 예전 5벌(top_1, top_2, bottom_1, bottom_2, bottom_4)은 옷 사진 자리에 사이즈표가 들어 있다 */
+const CHARTS={},THUMBS={},LEGACY_NO_THUMB=new Set(['top_1','top_2','bottom_1','bottom_2','bottom_4']);
+const chartLoaded=i=>{const c=CHARTS[i.id];return !!c&&c.v===i.chart};
+const hasChart=i=>!!i.chart||(LEGACY_NO_THUMB.has(i.id)&&!!i.image),chartSrc=i=>chartLoaded(i)?CHARTS[i.id].d:'';
+const slotHTML=(i,fail)=>{const im=chartSrc(i),ld=chartLoaded(i);return im?`<button class="chart" data-act="zoom" aria-label="사이즈표 전체화면으로 보기"><img src="${esc(im)}" alt="${esc(i.name)} 사이즈표"></button>`:fail?'<p class="nochart">사진을 불러오지 못했어요.</p>':!ld&&(hasChart(i)||i.image==='@img')?'<p class="nochart">사이즈표 불러오는 중…</p>':`<p class="nochart">등록된 쇼핑몰 사이즈표 이미지가 없어요.${web(i)?` <a href="${esc(i.link)}" target="_blank" rel="noopener" style="text-decoration:underline;color:var(--ink)">상품 페이지에서 보기</a>`:''}</p>`};
 const paintSlot=(id,fail)=>{const p=$('#photoSlot'),i=get(id);if(p&&i&&$('#detail').open&&S.id===id)p.innerHTML=slotHTML(i,fail)};
 async function fillMissingThumbs(){if(!(ClothesApi.usingWorker&&ClothesApi.usingWorker()))return;const miss=S.items.filter(i=>i.image==='@img'&&!THUMBS[i.id]&&!LEGACY_NO_THUMB.has(i.id));if(!miss.length)return;let ch=false;for(const it of miss){try{const d=await ClothesApi.getPhoto(it.id);if(typeof d==='string'&&d){THUMBS[it.id]=d;ch=true}}catch{}}if(ch&&!$('#form').open&&!$('#detail').open)draw()}
 function put(i,chart){i.upd=Date.now();const j=JSON.stringify(i);return send(()=>ClothesApi.saveItem(chart?JSON.stringify({...i,chart}):j)).then(()=>{if(chart){i.chart=i.upd;CHARTS[i.id]={v:i.chart,d:chart}}OK[i.id]=chart?JSON.stringify({...JSON.parse(j),chart:i.chart}):j})}
@@ -212,7 +213,7 @@ function draw(){const k=document.activeElement?.dataset?.fk;view();if(k)$(`#app 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;try{t.hidePopover();}catch{}t.showPopover();clearTimeout(tt);tt=setTimeout(()=>t.hidePopover(),2000)}
 const close=d=>d.close();
 function openD(d){if(!d.open)d.showModal();$('.body',d)?.scrollTo(0,0)}
-function loadChart(i){const id=i.id,v=i.chart;ClothesApi.getPhoto(v?id+'__chart':id,v).then(d=>{if(typeof d==='string'&&d)CHARTS[id]={v,d};paintSlot(id,!d)},()=>paintSlot(id,true))}
+function loadChart(i){const id=i.id,v=i.chart,legacy=LEGACY_NO_THUMB.has(id)&&!v;ClothesApi.getPhoto(legacy?id:id+'__chart',v).then(d=>{CHARTS[id]={v,d:typeof d==='string'&&d?d:''};paintSlot(id,false)},()=>paintSlot(id,true))}
 function detail(){const i=get(S.id),b=base(i.cat);
 const rows=P[i.cat].map(p=>{const v=i.m[p[0]],x=b[p[0]],d=v&&x?v-x.mean:null,j=d==null?'':judge(p,d),o=i.parts[p[0]]||'';
  return `<tr><td>${p[1]}</td><td class="r val"><input type="number" inputmode="decimal" step="0.1" min="0" data-dm="${p[0]}" aria-label="${p[1]} 치수(cm)" placeholder="–" value="${v??''}"><small>cm</small></td><td class="r ref">${x?f1(x.mean):'–'}</td><td class="r diff ${j}">${d==null?'–':d===0?'0':sg(d)}</td><td class="r"><span class="sel ${o}"><select data-part="${p[0]}" data-fk="p${p[0]}" aria-label="${p[1]} 핏">${Object.entries({'':'미지정',roomy:'큼',over:'적당함(오버핏)',good:'적당함(레귤러)',tight:'작음'}).map(([k,t])=>`<option value="${k}" ${o===k?'selected':''}>${t}</option>`).join('')}</select>${I(IC.down,14)}</span></td></tr>`}).join('');
@@ -225,7 +226,7 @@ $('#detail').innerHTML=`<div class="grab"><i></i><div><h2 id="dtTitle">${title(i
 <div class="inmeta"><label><span>브랜드</span><input data-dfield="brand" value="${esc(i.brand)}"></label><label><span>품목</span><input data-dfield="type" value="${esc(i.type)}"></label><label class="full"><span>상품명</span><input data-dfield="name" value="${esc(i.name)}"></label><label><span>사이즈</span><input data-dfield="size" value="${esc(i.size)}"></label><label><span>상품 링크</span><input data-dfield="link" type="url" placeholder="https://" value="${esc(i.link)}"></label></div>
 <label class="fld"><span>메모</span><textarea id="memo" rows="2" placeholder="둘레, 수선 기록 등">${esc(i.memo)}</textarea></label>
 <div class="acts end">${web(i)?`<a class="btn sub" id="dtLink" href="${esc(i.link)}" target="_blank" rel="noopener">상품 보기</a>`:''}<label class="btn sub" style="position:relative;cursor:pointer">사이즈표 변경<input type="file" accept="image/*" id="dfile" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><button class="txt del" data-act="ask">삭제</button></div>
-<div class="ask" id="ask" hidden><p>이 옷을 지울까요? 되돌릴 수 없어요.</p><button class="btn sub" data-act="noask">취소</button><button class="btn red" data-act="del">지우기</button></div></div>`;if(hasChart(i)&&!chartSrc(i))loadChart(i)}
+<div class="ask" id="ask" hidden><p>이 옷을 지울까요? 되돌릴 수 없어요.</p><button class="btn sub" data-act="noask">취소</button><button class="btn red" data-act="del">지우기</button></div></div>`;if(!chartLoaded(i)&&(hasChart(i)||i.image==='@img'))loadChart(i)}
 function redetail(){const y=$('#detail .body').scrollTop,m=$('#memo').value;detail();$('#memo').value=m;$('#detail .body').scrollTop=y;draw()}
 let memoTimer=null,dfTimer=null;
 function syncDetailNums(i){const b=base(i.cat),df=$('#detail .dfig');if(df)df.innerHTML=tileSvg(i);const t=$('#dtTitle'),mt=$('#dtMeta');if(t)t.innerHTML=title(i);if(mt)mt.innerHTML=`${CAT[i.cat]} · ${meta(i)}`;P[i.cat].forEach(p=>{const v=i.m[p[0]],x=b[p[0]],d=v&&x?v-x.mean:null,j=d==null?'':judge(p,d),sel=$(`#detail select[data-part="${p[0]}"]`),tr=sel?.closest('tr');if(!tr)return;const tds=tr.querySelectorAll('td');if(tds[2])tds[2].textContent=x?f1(x.mean):'–';if(tds[3]){tds[3].className='r diff '+j;tds[3].textContent=d==null?'–':d===0?'0':sg(d)}});draw()}
