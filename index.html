@@ -218,11 +218,13 @@ $('#detail').innerHTML=`<div class="grab"><i></i><div><h2>${title(i)}</h2><p>${C
 <div class="fld"><span>전체 핏</span>${seg('dfit',FIT,i.fit)}</div>
 <table class="stbl" aria-label="사이즈표"><thead><tr><th>부위</th><th class="r">내 옷</th><th class="r">내 기준</th><th class="r">차이</th><th class="r">평가</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="note">부위 핏을 따로 정하면 전체 핏보다 먼저 기준 계산에 쓰여요.</p>
-<label class="fld"><span>메모</span><textarea id="memo" rows="2" placeholder="둘레, 수선 기록 등">${esc(i.memo)}</textarea></label>
-<div class="acts"><button class="btn sub" data-act="memo">메모 저장</button></div>
+<label class="fld"><span style="display:flex;justify-content:space-between;align-items:baseline">메모<small id="memoSt" style="font-size:12px;color:var(--mute)"></small></span><textarea id="memo" rows="2" placeholder="둘레, 수선 기록 등 (입력 시 자동 저장)">${esc(i.memo)}</textarea></label>
 <div class="acts end"><button class="btn" data-act="edit">수정</button>${web(i)?`<a class="btn sub" href="${esc(i.link)}" target="_blank" rel="noopener">상품 보기</a>`:''}<button class="txt del" data-act="ask">삭제</button></div>
 <div class="ask" id="ask" hidden><p>이 옷을 지울까요? 되돌릴 수 없어요.</p><button class="btn sub" data-act="noask">취소</button><button class="btn red" data-act="del">지우기</button></div></div>`;if(pend)loadPhoto(i.id)}
-function redetail(k){const y=$('#detail .body').scrollTop,m=$('#memo').value;detail();$('#memo').value=m;$('#detail .body').scrollTop=y;$(`#detail [data-fk="${k}"]`)?.focus();draw()}
+function redetail(){const y=$('#detail .body').scrollTop,m=$('#memo').value;detail();$('#memo').value=m;$('#detail .body').scrollTop=y;draw()}
+let memoTimer=null;
+function syncDetailNums(i){const b=base(i.cat),df=$('#detail .dfig');if(df)df.innerHTML=tileSvg(i);P[i.cat].forEach(p=>{const v=i.m[p[0]],x=b[p[0]],d=v&&x?v-x.mean:null,j=d==null?'':judge(p,d),sel=$(`#detail select[data-part="${p[0]}"]`),tr=sel?.closest('tr');if(!tr)return;const tds=tr.querySelectorAll('td');if(tds[2])tds[2].textContent=x?f1(x.mean):'–';if(tds[3]){tds[3].className='r diff '+j;tds[3].textContent=d==null?'–':d===0?'0':sg(d)}});draw()}
+async function saveMemoInline(id,val){const i=get(id);if(!i)return;const v=val.trim();if(v===i.memo)return;const prev=i.memo;i.memo=v;const st=$('#memoSt');if(st)st.textContent='저장 중…';const ok=await quick(i,'메모를 저장했어요');const st2=$('#memoSt');if(ok){if(st2&&S.id===id)st2.textContent='자동 저장됨'}else{i.memo=prev;if(st2&&S.id===id)st2.textContent='저장 실패'}}
 const measF=(cat,m)=>{const b=base(cat);return P[cat].map(p=>`<label><span>${p[1]}</span><input type="number" inputmode="decimal" step="0.1" min="0" name="m_${p[0]}" placeholder="${b[p[0]]?f1(b[p[0]].mean):'–'}" value="${m[p[0]]??''}"></label>`).join('')};
 function form(i,m={}){S.edit=i?.id||null;S.nid=null;S.img=i?.image||'';const v=i||{},c=i?.cat||S.cat,t=(n,l,ph,ty='text')=>`<label class="fld"><span>${l}</span><input name="${n}" type="${ty}" placeholder="${ph}" value="${esc(v[n])}"></label>`;
 $('#form').innerHTML=`<div class="grab"><i></i><div><h2>${i?'옷 정보 수정':'새 옷 추가'}</h2></div><button class="ico" data-act="close" aria-label="닫기">${I(IC.x)}</button></div><form class="body" novalidate>
@@ -243,12 +245,13 @@ const A={cat:b=>{S.cat=b.dataset.v;ui('cat',S.cat);draw();scrollTo(0,0)},add:()=
  catch(e){toast('지우지 못했어요. '+why(e));b.disabled=false;b.textContent='지우기'}},retry:()=>boot()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)A[b.dataset.act](b);else if(e.target.tagName==='DIALOG')close(e.target)});
 document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
- if(d.fit||t.name?.startsWith('fit_')){const i=get(d.fit||t.name.slice(4));i.fit=t.value;draw();quick(i,`${i.name||i.brand} · ${FIT[i.fit]} 저장`)}
- else if('part' in d){const i=get(S.id);t.value?i.parts[d.part]=t.value:delete i.parts[d.part];redetail('p'+d.part);quick(i,'부위 핏을 저장했어요')}
- else if(t.name==='dfit'){const i=get(S.id);i.fit=t.value;redetail();$('#detail input[name=dfit]:checked').focus();quick(i,'전체 핏 · '+FIT[t.value]+' 저장')}
+ if(d.fit||t.name?.startsWith('fit_')){const i=get(d.fit||t.name.slice(4));i.fit=t.value;t.blur();draw();document.activeElement?.blur?.();quick(i,`${i.name||i.brand} · ${FIT[i.fit]} 저장`)}
+ else if('part' in d){const i=get(S.id);t.value?i.parts[d.part]=t.value:delete i.parts[d.part];t.blur();const w=t.closest('.sel');if(w)w.className='sel '+(t.value||'');syncDetailNums(i);quick(i,'부위 핏을 저장했어요')}
+ else if(t.name==='dfit'){const i=get(S.id);i.fit=t.value;syncDetailNums(i);quick(i,'전체 핏 · '+FIT[t.value]+' 저장')}
+ else if(t.id==='memo'){clearTimeout(memoTimer);saveMemoInline(S.id,t.value)}
  else if(t.name==='cat'){const m={};$$('.meas input').forEach(x=>{if(x.value)m[x.name.slice(2)]=x.value});const g=$('.meas');g.style.setProperty('--n',P[t.value].length);g.innerHTML=measF(t.value,m)}
  else if(t.id==='file'&&t.files[0]){try{S.img=await shrink(t.files[0]);$('#prev').src=S.img;$('#prev').hidden=false;$('#upt').textContent='사이즈표 바꾸기';$('#err').textContent=''}catch{$('#err').textContent='이미지를 읽지 못했어요. 다른 사진으로 해 보세요.'}}});
-document.addEventListener('input',e=>{const k=e.target.dataset.cand;if(!k)return;const v=parseFloat(e.target.value);v>0?S.cand[S.cat][k]=Math.round(v*10)/10:delete S.cand[S.cat][k];$$('[data-res]').forEach(x=>x.innerHTML=resHTML(x.dataset.res));$('#verdict').innerHTML=verdict();paint()});
+document.addEventListener('input',e=>{if(e.target.id==='memo'){clearTimeout(memoTimer);const st=$('#memoSt');if(st)st.textContent='입력 중…';const id=S.id,v=e.target.value;memoTimer=setTimeout(()=>saveMemoInline(id,v),700);return}const k=e.target.dataset.cand;if(!k)return;const v=parseFloat(e.target.value);v>0?S.cand[S.cat][k]=Math.round(v*10)/10:delete S.cand[S.cat][k];$$('[data-res]').forEach(x=>x.innerHTML=resHTML(x.dataset.res));$('#verdict').innerHTML=verdict();paint()});
 document.addEventListener('submit',async e=>{e.preventDefault();const F=e.target,B=$('#save',F);if(B.disabled)return;const d=Object.fromEntries(new FormData(e.target)),m={},bad=(t,n)=>{$('#err').textContent=t;$(`#form [name="${n}"]`).focus()};
  for(const p of P[d.cat]){const v=parseFloat(d['m_'+p[0]]);if(v>0)m[p[0]]=Math.round(v*10)/10}
  if(!d.brand.trim()&&!d.name.trim())return bad('브랜드나 상품명 중 하나는 넣어 주세요.','brand');
