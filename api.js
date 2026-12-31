@@ -86,6 +86,9 @@ var ClothesApi = (function () {
     getItemsFresh: function () {
       return cTok ? reqWorker('/api/clothes?fresh=1').then(function (r) { return r.data; }) : callGas('clothesGetMeta');
     },
+    getThumbs: function () {
+      return cTok ? reqWorker('/api/clothes/thumbs').then(function (r) { return r.data || {}; }) : Promise.resolve({});
+    },
     getPhoto: function (id) {
       return cTok ? reqWorker('/api/clothes/photo?id=' + encodeURIComponent(id)).then(function (r) { return r.data; }) : callGas('clothesPhoto', { id: id });
     },

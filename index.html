@@ -61,7 +61,7 @@ h2{font-size:13px;padding-bottom:6px}.std{list-style:none;padding:0}.std li{disp
 .fold{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;font-weight:600;border-block:1px solid var(--ink);margin-top:12px;font-size:14px}
 .ins label{display:grid;grid-template-columns:72px 84px 1fr;align-items:center;border-bottom:1px solid var(--line)}.ins input{border:0;padding:0;font-size:17px;font-weight:600}.ins input::placeholder{font-weight:300}.ins input:focus{outline:0;box-shadow:inset 0 -2px var(--ink)}.ins [data-res]{text-align:right}.res b,em{font-style:normal;font-weight:500;padding:1px 5px;font-size:12px;white-space:nowrap}
 .verdict{padding:12px 0 6px;font-size:14px}.chk .acts .txt{padding:0 8px 0 0}.chk .acts .btn{margin-left:auto}.txt{text-align:left;min-width:44px}.btn.sub{background:none;box-shadow:inset 0 0 0 1px var(--ink)}.btn.red{background:var(--red);color:#fff}
-.tile{min-width:0}.pic{display:grid;place-items:center;width:100%;aspect-ratio:2/3;background:var(--soft);padding:6%}.pic svg{width:100%;height:100%}.cloth{fill:var(--cloth)}.st{stroke:var(--st);stroke-width:.8}.ref{stroke:var(--ref);stroke-width:1.25;stroke-dasharray:4 3}
+.tile{min-width:0}.pic{display:grid;place-items:center;width:100%;aspect-ratio:2/3;background:var(--soft);padding:6%}.pic.has-photo{padding:0;overflow:hidden;background:#f4f4f2}.pic .tphoto{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}.pic svg{width:100%;height:100%}.cloth{fill:var(--cloth)}.st{stroke:var(--st);stroke-width:.8}.ref{stroke:var(--ref);stroke-width:1.25;stroke-dasharray:4 3}
 .cap{display:flex;align-items:flex-start}.nm{flex:1;min-width:0;text-align:left;min-height:48px;padding:8px 0 2px}.nm b{display:block;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nm span{color:var(--mute);font-size:12px}.cap .ico{margin-right:-13px;color:var(--ink)}
 .sel select{border-radius:0;padding-left:0}.sel.tight select,.sel.roomy select{padding-left:7px}.sel.tight,.sel.roomy{background-clip:content-box;padding-block:8px}.sel.tight select,.sel.roomy select{min-height:44px;margin-block:-8px}
 .tile dl{border-top:1px solid var(--line);padding-top:5px}.tile dl div{display:grid;grid-template-columns:1fr auto 44px;font-size:12px;line-height:22px}.tile dt{color:var(--mute)}.tile dd{margin:0;font-size:13px}.tile .d{text-align:right;color:var(--mute);font-size:12px}.tile em{padding:1px 3px}
@@ -134,7 +134,7 @@ function paint(){if(!$('#stage'))return;$('#stage').innerHTML=stageInner();$('#c
 function tileSvg(i,lab){const b=base(i.cat),m=fill(i.cat,i.m,b),B=fill(i.cat,{},b),H=box(i.cat,[B,...of(i.cat).map(x=>fill(i.cat,x.m,b))]).h,bx=i.cat!=='bottom'?{x:-57,y:-4,w:114,h:H-15}:{x:-37,y:-3,w:74,h:H-26},cord=/코듀로이|골덴/.test(i.type+i.name),g=geo(i.cat,m);
  return svg(bx,`<path class="cloth" d="${g.d}"/>${cord?`<defs><pattern id="cord" width="2.2" height="9" patternUnits="userSpaceOnUse"><path class="st" d="M1 0V9"/></pattern></defs><path d="${g.d}" style="fill:url(#cord)"/>`:''}<path class="st" d="${stitch(i,g)}"/>${Object.values(b).some(Boolean)?`<path class="ref" d="${geo(i.cat,B).d}"/>`:''}`,lab||title(i)+' 도면')}
 const nums=(i,b)=>P[i.cat].map(p=>{const v=i.m[p[0]],o=i.parts[p[0]],x=b[p[0]],d=v&&x?v-x.mean:null;return {p,v,o:o&&o!==i.fit?o:'',d,j:d==null?'fit':judge(p,d)}});
-function tile(i,b){return `<article class="tile"><button class="pic" data-act="open" data-id="${esc(i.id)}" data-fk="o${esc(i.id)}" aria-label="${title(i)} 자세히 보기">${tileSvg(i)}</button>
+function tile(i,b){const th=THUMBS[i.id];return `<article class="tile"><button class="pic${th?' has-photo':''}" data-act="open" data-id="${esc(i.id)}" data-fk="o${esc(i.id)}" aria-label="${title(i)} 자세히 보기">${th?`<img class="tphoto" src="${esc(th)}" alt="${title(i)}">`:tileSvg(i)}</button>
 <div class="cap"><button class="nm" data-act="open" data-id="${esc(i.id)}" tabindex="-1"><b>${title(i)}</b><span>${meta(i)}</span></button>${linkA(i)}</div><div class="act">${fitSel(i)}<button class="pk" data-act="pick" data-pick="${esc(i.id)}" data-fk="k${esc(i.id)}" aria-pressed="${i.id in S.sel}" aria-label="${title(i)} 겹쳐 보기">${I(IC.plus,18)}</button></div>
 <dl>${nums(i,b).map(n=>`<div><dt>${n.p[1]}</dt><dd>${n.v?f1(n.v):'–'}</dd><dd class="d">${n.o?`<em class="${n.o}">${FIT[n.o]}</em>`:n.d==null?'':n.d===0?'0':sg(n.d)}</dd></div>`).join('')}</dl></article>`}
 function table(L,b){const ps=P[S.cat];return `<div class="tb" role="table" style="--n:${ps.length}"><div class="tr th" role="row"><span role="columnheader">내 기준 <small>cm</small></span>${ps.map(p=>`<div role="columnheader"><small>${p[1]}</small><b>${b[p[0]]?f1(b[p[0]].mean):'–'}</b></div>`).join('')}<i></i></div>
@@ -173,7 +173,7 @@ function norm(v){const m={},parts={},cat=CAT[v.cat]?v.cat:'bottom',ts=Number(v.t
 const OK={},SEQ={};let line=Promise.resolve(),busy=0;
 const why=e=>e.message==='AUTH_REQUIRED'?'로그인이 끝났어요. 대시홈에서 다시 열어 주세요.':e.message==='VALIDATION_ERROR'?'저장할 수 없는 값이나 사진이에요.':'연결이 원활하지 않아요. 잠시 뒤 다시 해 주세요.';
 function send(f){busy++;const p=line.then(f).finally(()=>busy--);line=p.catch(()=>{});return p}
-const PHOTOCACHE={};
+const PHOTOCACHE={},THUMBS={};
 function put(i){i.upd=Date.now();const out=(i.image&&PHOTOCACHE[i.id]&&i.image===PHOTOCACHE[i.id])?{...i,image:'@img'}:i;const j=JSON.stringify(out);return send(()=>ClothesApi.saveItem(j)).then(()=>{OK[i.id]=j;if(out.image&&out.image.indexOf('data:')===0)PHOTOCACHE[i.id]=out.image})}
 function quick(i,msg){const id=i.id,n=SEQ[id]=(SEQ[id]||0)+1;
  return put(i).then(()=>{if(SEQ[id]===n)toast(msg);return true},e=>{if(SEQ[id]===n&&get(id)){Object.assign(get(id),{parts:{}},JSON.parse(OK[id]));draw();if($('#detail').open&&S.id===id)redetail()}toast('저장하지 못했어요. '+why(e));return false})}
@@ -271,6 +271,7 @@ async function boot(){gate('옷장을 불러오는 중이에요',{wait:1});
   if(!Array.isArray(a))throw new Error('SERVER_ERROR');
   const apply=list=>{S.items=list.filter(v=>v&&v.id&&v.cat&&v.schema==='size.v1').map(norm).sort((x,y)=>x.ts-y.ts);S.items.forEach(i=>OK[i.id]=JSON.stringify(i));draw()};
   apply(a);
+  if(ClothesApi.usingWorker&&ClothesApi.usingWorker()&&!Object.keys(THUMBS).length){ClothesApi.getThumbs().then(t=>{if(t&&typeof t==='object'){Object.assign(THUMBS,t);if(!$('#form').open&&!$('#detail').open)draw()}},()=>{})}
   if(stale&&ClothesApi.usingWorker&&ClothesApi.usingWorker()){ClothesApi.getItemsFresh().then(n=>{if(Array.isArray(n)&&!$('#form').open&&!$('#detail').open&&!busy)apply(n)},()=>{})}}
  catch(e){const c=e.message;c==='API_NOT_CONFIGURED'?gate('API 주소가 아직 연결되지 않았어요.'):c==='AUTH_REQUIRED'?gate('로그인이 필요해요.',{login:'로그인'}):gate('옷장을 불러오지 못했어요. 연결을 확인해 주세요.',signed?{retry:1}:{login:'열기'})}}
 boot();
